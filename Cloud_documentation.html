@@ -59,7 +59,7 @@
         .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
 
         /* FAVORITES */
-        .fav-btn{background:none;border:none;cursor:pointer;font-size:13px;padding:1px 3px;margin-left:2px;flex-shrink:0;opacity:.2;transition:opacity .15s,transform .15s;line-height:1;color:var(--warn)}
+        .fav-btn{background:none;border:none;cursor:pointer;font-size:24px;margin-left:2px;flex-shrink:0;opacity:0.2;transition:opacity0.15s,transform0.15s;line-height:1;color:var(--warn);}
         .fav-btn:hover{opacity:.65;transform:scale(1.2)}
         .fav-btn.on{opacity:1;transform:scale(1.1)}
         #favs-wrap{flex-shrink:0;border-bottom:1px solid var(--border);overflow:hidden}
@@ -72,11 +72,11 @@
         .favs-toggle.closed{transform:rotate(-90deg)}
         #favs-list{padding:1px 0 5px;display:flex;flex-direction:column;gap:1px}
         #favs-list.closed{display:none}
-        .fav-item{display:flex;align-items:center;gap:6px;padding:4px 9px 4px 12px;cursor:pointer;font-size:10.5px;color:var(--text3);border-left:2px solid transparent;transition:all .12s;user-select:none;min-width:0}
+        .fav-item{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--text3);border-left:2px solid transparent;transition:all .12s;user-select:none;min-width:0}
         .fav-item:hover{color:var(--text2);background:rgba(255,255,255,.03)}
         .fav-item-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
         .fav-item-lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;font-size:10px;line-height:1.3}
-        .fav-item-rm{background:none;border:none;color:var(--text3);cursor:pointer;font-size:9px;padding:1px 3px;opacity:0;transition:opacity .12s;flex-shrink:0;line-height:1}
+        .fav-item-rm{background:none;border:none;color:var(--text3);cursor:pointer;font-size:13px;padding:1px 3px;opacity:0;transition:opacity0.12s;flex-shrink:0;line-height:1;}
         .fav-item:hover .fav-item-rm{opacity:.45}
         .fav-item-rm:hover{opacity:1!important;color:var(--danger)}
 
@@ -121,7 +121,7 @@
         .ch:hover{background:rgba(255,255,255,.02)}
         .tb{font-size:13px;flex-shrink:0;opacity:.4;line-height:1}
         .ct{font-size:13px;font-weight:600;color:var(--text);flex:1}
-        .cv{color:var(--text3);transition:transform .2s;font-size:15px;margin-left:auto}
+        .cv{color:var(--text3);transition:transform .2s;margin-bottom:auto}
         .card.op .cv{transform:rotate(180deg)}
         .cb{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
         .card.op .cb{display:block}
