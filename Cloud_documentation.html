@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>☁ OpenStack Ref — Examen M346</title>
+    <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js"></script>
+    <style>
+        :root {
+            --bg:#080d18;--bg2:#0d1526;--bg3:#162035;--border:#1d2e47;--border2:#2a4266;
+            --text:#dce6f5;--text2:#8ba3c0;--text3:#4e6585;
+            --warn:#fbbf24;--danger:#f87171;--success:#34d399;
+        }
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        html{scroll-behavior:smooth}
+        body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden}
+        #app{display:flex;height:100vh}
+
+        /* SIDEBAR */
+        #sidebar{width:252px;min-width:252px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;transition:width .22s,min-width .22s}
+        #sidebar.collapsed{width:0;min-width:0}
+        .sb-head{padding:14px 13px 11px;border-bottom:1px solid var(--border);flex-shrink:0}
+        .logo{font-size:15px;font-weight:900;color:var(--text);letter-spacing:-.4px}
+        .logo span{color:#60a5fa}
+        .logo-sub{font-size:9.5px;color:var(--text3);margin-top:2px;text-transform:uppercase;letter-spacing:.6px}
+        .kbd{display:inline-block;background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:1px 5px;font-size:9px;color:var(--text3);margin-top:4px}
+        .kbd-lbl{font-size:9px;color:var(--text3);margin-top:4px;opacity:.6}
+
+        /* SETTINGS PANEL */
+        #settings-panel{display:none;flex-direction:column;flex:1;overflow:hidden}
+        #settings-panel.vis{display:flex}
+        #nav-wrap{display:flex;flex-direction:column;flex:1;overflow:hidden}
+        #nav-wrap.hide{display:none}
+        .sb-tabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0}
+        .sb-tab{flex:1;background:none;border:none;color:var(--text3);font:inherit;font-size:10.5px;padding:7px 4px;cursor:pointer;border-bottom:2px solid transparent;transition:all .12s}
+        .sb-tab:hover{color:var(--text2)}
+        .sb-tab.on{color:var(--text);border-bottom-color:#60a5fa}
+        .settings-body{padding:12px 11px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+        .set-group label{display:block;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:5px}
+        .set-group input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text);font:inherit;font-size:12px;padding:7px 10px;outline:none;transition:border-color .15s}
+        .set-group input:focus{border-color:var(--border2)}
+        .set-hint{font-size:10px;color:var(--text3);margin-top:4px;line-height:1.4}
+        .set-preview{font-size:10.5px;color:var(--success);margin-top:4px;font-family:'Cascadia Code','Courier New',monospace;min-height:14px}
+        .search-box{padding:9px 11px;border-bottom:1px solid var(--border);flex-shrink:0}
+        .sw{position:relative}
+        .s-ico{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:12px;pointer-events:none}
+        #SI{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text);font:inherit;font-size:12px;padding:7px 30px 7px 27px;outline:none;transition:border-color .15s}
+        #SI:focus{border-color:var(--border2)}
+        #SI::placeholder{color:var(--text3)}
+        #SCL{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:var(--bg3);border:1px solid var(--border);color:var(--text3);cursor:pointer;font-size:10px;line-height:1;display:none;padding:2px 5px;border-radius:4px;transition:color .12s}
+        #SCL:hover{color:var(--text);border-color:var(--border2)}
+        #SCNT{font-size:10px;color:var(--text3);margin-top:3px;text-align:right;min-height:13px}
+        #nav{flex:1;overflow-y:auto;padding:6px 0 16px}
+        .ng{font-size:8.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--text3);padding:9px 10px 3px 10px;display:flex;align-items:center;gap:6px}
+        .ni{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 14px;cursor:pointer;font-size:10.5px;color:var(--text3);border-left:2px solid transparent;transition:all .12s;text-decoration:none;user-select:none;line-height:1.35;min-width:0}
+        .ni-lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+        .ni:hover{color:var(--text2);background:rgba(255,255,255,.03)}
+        .ni.active{color:var(--text);background:rgba(255,255,255,.04)}
+        .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+
+        /* MAIN */
+        #main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+        #topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:8px 18px;display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap}
+        #TSB{background:none;border:1px solid var(--border);color:var(--text2);padding:5px 9px;border-radius:5px;cursor:pointer;font-size:14px;line-height:1;flex-shrink:0}
+        #TSB:hover{color:var(--text);border-color:var(--border2)}
+        .filters{display:flex;gap:3px;flex-wrap:wrap;flex:1}
+        .fb{background:none;border:1px solid var(--border);color:var(--text3);padding:4px 10px;border-radius:5px;cursor:pointer;font:inherit;font-size:11px;transition:all .12s}
+        .fb:hover{color:var(--text2);border-color:var(--border2)}
+        .fb.on{color:var(--text);background:var(--bg3);border-color:var(--border2)}
+        #QRB{background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.2);color:var(--warn);padding:4px 11px;border-radius:5px;cursor:pointer;font:inherit;font-size:11px;white-space:nowrap;flex-shrink:0;transition:all .12s}
+        #QRB:hover{background:rgba(251,191,36,.13)}
+        #QRB.on{background:rgba(251,191,36,.18);border-color:var(--warn)}
+
+        /* CONTENT */
+        #content{flex:1;overflow-y:auto;padding:20px 26px 60px}
+        #SP{display:none;margin-bottom:8px}
+        #SP.vis{display:block}
+        .sh{background:var(--bg2);border:1px solid var(--border);border-radius:7px;padding:11px 14px;margin-bottom:7px;cursor:pointer;transition:border-color .12s}
+        .sh:hover{border-color:var(--border2)}
+        .sh-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:2px}
+        .sh-meta{font-size:10.5px;color:var(--text3);margin-bottom:5px}
+        .sh-cmd{font-size:11.5px;color:#a5d6ff;font-family:'Cascadia Code','Fira Code','Courier New',monospace;word-break:break-all}
+        .sh mark{background:rgba(251,191,36,.18);color:var(--warn);border-radius:2px;padding:0 2px}
+        .no-results{text-align:center;color:var(--text3);padding:50px 20px;font-size:13px}
+
+        /* SECTIONS */
+        .ss{margin-bottom:32px}
+        .ss.h{display:none}
+        .ss-hd{display:flex;align-items:flex-start;gap:11px;margin-bottom:13px;padding-bottom:11px;border-bottom:1px solid var(--border)}
+        .ss-ico{font-size:21px;flex-shrink:0;margin-top:1px}
+        .ss-name{font-size:18px;font-weight:900}
+        .ss-sub{font-size:11px;color:var(--text3);margin-top:2px}
+
+        /* CARDS */
+        .card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;margin-bottom:7px;overflow:hidden;transition:border-color .15s}
+        .card:hover{border-color:var(--border2)}
+        .card.hf{display:none}
+        .ch{display:flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;user-select:none}
+        .ch:hover{background:rgba(255,255,255,.02)}
+        .tb{font-size:13px;flex-shrink:0;opacity:.4;line-height:1}
+        .ct{font-size:13px;font-weight:600;color:var(--text);flex:1}
+        .cv{color:var(--text3);transition:transform .2s;font-size:15px;margin-left:auto}
+        .card.op .cv{transform:rotate(180deg)}
+        .cb{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+        .card.op .cb{display:block}
+
+        /* quick-ref */
+        body.qr .cb{display:none!important}
+        body.qr .card[data-type="commands"].op .cb{display:block!important}
+        body.qr .ch{padding:7px 14px}
+        body.qr .card{margin-bottom:4px}
+
+        /* STEPS */
+        .steps{padding:10px 0 0}
+        .step{display:flex;gap:10px;margin-bottom:10px;align-items:flex-start}
+        .sn{background:var(--bg3);border:1px solid var(--border);color:var(--text3);font-size:10px;font-weight:800;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:3px}
+        .si{flex:1}
+        .sl{font-size:11.5px;color:var(--text2);margin-bottom:4px;line-height:1.4}
+
+        /* CMD BLOCKS */
+        .cmdb{background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:9px 11px;position:relative;margin:3px 0}
+        .cmdl{font-size:10.5px;color:var(--text3);margin-bottom:4px}
+        .cmdt{font-family:'Cascadia Code','Fira Code','Courier New',monospace;font-size:12px;color:#a5d6ff;line-height:1.55;white-space:pre-wrap;word-break:break-all;padding-right:52px}
+        /* copy button always visible at low opacity */
+        .cpb{position:absolute;top:7px;right:7px;background:var(--bg3);border:1px solid var(--border);color:var(--text3);padding:2px 8px;border-radius:4px;font-size:10px;font-family:inherit;cursor:pointer;opacity:.35;transition:opacity .14s,color .12s,border-color .12s;white-space:nowrap}
+        .cmdb:hover .cpb{opacity:1}
+        .cpb:hover{color:var(--text);border-color:var(--border2)}
+        .cpb.cp{color:var(--success)!important;border-color:var(--success)!important;opacity:1!important}
+        .cmdlist{padding:9px 0 0;display:flex;flex-direction:column;gap:5px}
+
+        /* PROMPT BLOCKS (certbot dialog) */
+        .prompt-block{background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:10px 12px;margin:5px 0;font-family:'Cascadia Code','Fira Code','Courier New',monospace;font-size:11.5px;line-height:1.7}
+        .pq{color:var(--text2)}
+        .pa{color:#86efac;font-weight:700}
+        .pa::before{content:"→ Saisir : "}
+
+        /* FILE CONTENT blocks */
+        .file-block{margin:6px 0}
+        .file-name{font-size:10.5px;color:var(--text3);background:var(--bg3);border:1px solid var(--border);border-bottom:none;border-radius:5px 5px 0 0;padding:5px 11px;font-family:'Cascadia Code','Courier New',monospace}
+        .file-body{background:var(--bg);border:1px solid var(--border);border-radius:0 0 5px 5px;padding:10px 11px;position:relative}
+        .file-body pre{margin:0;background:none;border:none;padding:0}
+        .file-body code{font-size:11.5px;color:#e6edf3;line-height:1.6}
+        .file-cpb{position:absolute;top:7px;right:7px;background:var(--bg3);border:1px solid var(--border);color:var(--text3);padding:2px 8px;border-radius:4px;font-size:10px;font-family:inherit;cursor:pointer;opacity:.35;transition:opacity .14s,color .12s}
+        .file-block:hover .file-cpb{opacity:1}
+        .file-cpb:hover{color:var(--text);border-color:var(--border2)}
+        .file-cpb.cp{color:var(--success)!important;border-color:var(--success)!important;opacity:1!important}
+
+        /* NOTES */
+        .note{border-left:3px solid var(--warn);background:rgba(251,191,36,.05);border-radius:0 5px 5px 0;padding:8px 11px;font-size:12px;color:var(--text2);margin-top:9px;line-height:1.55}
+        .note.d{border-color:var(--danger);background:rgba(248,113,113,.05)}
+        .note.s{border-color:var(--success);background:rgba(52,211,153,.05);color:var(--text2)}
+
+        /* THEORY */
+        .thb{padding:10px 0 0;font-size:12.5px;color:var(--text2);line-height:1.65}
+        .thb p{margin:5px 0}
+        .thb ul,.thb ol{padding-left:17px;margin:5px 0}
+        .thb li{margin:3px 0}
+        .thb strong{color:var(--text)}
+        .thb code{background:var(--bg3);border:1px solid var(--border);padding:1px 5px;border-radius:3px;font-family:'Cascadia Code','Courier New',monospace;font-size:11px;color:var(--text)}
+        .cg{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:9px 0}
+        .cc{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:11px}
+        .cc-h{font-size:12.5px;font-weight:800;margin-bottom:7px}
+        .cc ul{padding-left:15px}
+        .cc li{font-size:12px;color:var(--text2);margin:3px 0}
+        pre{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:11px;overflow-x:auto;margin:8px 0}
+        pre code{font-family:'Cascadia Code','Fira Code','Courier New',monospace;font-size:12px;color:#e6edf3;line-height:1.6}
+        p code,li code{background:var(--bg3);border:1px solid var(--border);padding:1px 4px;border-radius:3px;font-family:'Cascadia Code','Courier New',monospace;font-size:11px;color:var(--text)}
+
+        ::-webkit-scrollbar{width:5px}
+        ::-webkit-scrollbar-track{background:transparent}
+        ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+        @media(max-width:768px){#sidebar{width:220px;min-width:220px}#content{padding:14px 14px 40px}.cg{grid-template-columns:1fr}}
+    </style>
+</head>
+<body>
+<div id="app">
+    <nav id="sidebar">
+        <div class="sb-head">
+            <div class="logo">☁ OpenStack<span>Ref</span></div>
+            <div class="logo-sub">Guide examen Cloud — M346</div>
+            <div><span class="kbd">Ctrl+K</span> <span class="kbd-lbl">recherche</span> &nbsp; <span class="kbd">Esc</span> <span class="kbd-lbl">fermer</span></div>
+        </div>
+        <div class="sb-tabs">
+            <button class="sb-tab on" id="TAB-NAV">📋 Navigation</button>
+            <button class="sb-tab" id="TAB-SET">⚙️ Paramètres</button>
+        </div>
+        <div id="nav-wrap">
+            <div class="search-box">
+                <div class="sw">
+                    <span class="s-ico">🔍</span>
+                    <input id="SI" type="text" placeholder="Chercher une commande…" autocomplete="off" spellcheck="false">
+                    <button id="SCL">✕</button>
+                </div>
+                <div id="SCNT"></div>
+            </div>
+            <div id="nav"></div>
+        </div>
+        <div id="settings-panel">
+            <div class="settings-body">
+                <div class="set-group">
+                    <label>Votre USERNAME</label>
+                    <input id="SET-USERNAME" type="text" placeholder="ex: PCU-FM3TSZZ" autocomplete="off" spellcheck="false">
+                    <div class="set-hint">Remplace automatiquement <code style="font-size:9px;background:var(--bg3);border:1px solid var(--border);padding:1px 4px;border-radius:3px">USERNAME</code> dans toutes les commandes et configs.</div>
+                    <div class="set-preview" id="SET-PREVIEW"></div>
+                </div>
+            </div>
+        </div>
+    </nav>
+    <div id="main">
+        <div id="topbar">
+            <button id="TSB" title="Menu">☰</button>
+            <div class="filters">
+                <button class="fb on" data-f="all">Tout</button>
+                <button class="fb" data-f="commands">⚡ Commandes</button>
+                <button class="fb" data-f="tutorial">📋 Tutoriels</button>
+                <button class="fb" data-f="theory">📖 Théorie</button>
+                <button class="fb" data-f="config">⚙️ Config/Fichiers</button>
+            </div>
+            <button id="QRB">⚡ Réf. Rapide</button>
+        </div>
+        <div id="content">
+            <div id="SP"></div>
+            <div id="sections"></div>
+        </div>
+    </div>
+</div>
+<script>
+    // ═══════════════════════════════════════════════════
+    // HELPERS
+    // ═══════════════════════════════════════════════════
+    const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+    function cmdBlock(cmd, label='') {
+        return `<div class="cmdb">
+    ${label ? `<div class="cmdl">${esc(label)}</div>` : ''}
+    <div class="cmdt">${esc(cmd)}</div>
+    <button class="cpb">Copier</button>
+  </div>`;
+    }
+
+    function fileBlock(filename, content) {
+        return `<div class="file-block">
+    <div class="file-name">📄 ${esc(filename)}</div>
+    <div class="file-body">
+      <pre><code>${esc(content)}</code></pre>
+      <button class="file-cpb">Copier</button>
+    </div>
+  </div>`;
+    }
+
+    // ═══════════════════════════════════════════════════
+    // DATA
+    // ═══════════════════════════════════════════════════
+    const SERVICES = [
+// ─── COMMUNS ──────────────────────────────────────
+        {
+            id:'common', name:'Communs', subtitle:'Prérequis & Architecture OpenStack', color:'#94a3b8', icon:'🏗️',
+            cards:[
+                {
+                    id:'arch', title:'Architecture OpenStack — Vue globale', type:'theory',
+                    body:`<div class="thb">
+        <p>OpenStack est une plateforme <strong>IaaS</strong> (Infrastructure as a Service) composée de services indépendants qui communiquent via API.</p>
+        <div class="cg">
+          <div class="cc"><div class="cc-h" style="color:#f97316">💻 Nova — Compute</div><ul>
+            <li>Lance et gère les VMs (instances)</li><li>Hyperviseurs : KVM, Xen, VMware</li>
+            <li>Orchestre calcul + stockage + réseau</li><li>Cycle de vie complet des instances</li></ul></div>
+          <div class="cc"><div class="cc-h" style="color:#4ade80">🌐 Neutron — Network</div><ul>
+            <li>Réseaux et sous-réseaux virtuels</li><li>Routeurs, IP flottantes</li>
+            <li>Groupes de sécurité (firewall virtuel)</li><li>NaaS : Network as a Service</li></ul></div>
+          <div class="cc"><div class="cc-h" style="color:#60a5fa">💾 Cinder — Block Storage</div><ul>
+            <li>Volumes persistants (disques virtuels)</li><li>Attachables/détachables aux VMs</li>
+            <li>Comme un disque dur physique</li><li>Snapshots de volumes</li></ul></div>
+          <div class="cc"><div class="cc-h" style="color:#22d3ee">🗄️ Swift — Object Storage</div><ul>
+            <li>Stockage d'objets (fichiers, images, vidéos)</li><li>Accès via API RESTful / URL</li>
+            <li>Scalabilité massive (pétaoctets)</li><li>Réplication automatique</li></ul></div>
+        </div>
+        <p style="margin-top:6px"><strong>Autres composants :</strong> <strong>Keystone</strong> (authentification/tokens) · <strong>Glance</strong> (catalogue d'images OS) · <strong>Horizon</strong> (dashboard web)</p>
+        <p style="margin-top:6px"><strong>Flux d'authentification :</strong> client → Keystone (token) → service (Nova/Cinder/etc.) → exécution</p>
+      </div>`
+                },
+                {
+                    id:'openrc', title:'Configurer l\'environnement (fichier openrc)', type:'tutorial',
+                    steps:[
+                        {title:'Aller sur Horizon et se connecter', cmd:'# https://api.pub1.infomaniak.cloud/horizon/auth/login/'},
+                        {title:'Télécharger le fichier openrc\n→ Cliquer en haut à droite sur votre nom → "OpenStack RC File"', cmd:'# Le fichier se nomme: PCP-XXXXXXX-openrc.sh'},
+                        {title:'Sourcer le fichier dans le terminal (adapter le nom)', cmd:'source PCP-XXXXXXX-openrc.sh'},
+                        {title:'Entrer le mot de passe quand demandé\n→ Le PASSWORD reçu par email avec votre USERNAME', cmd:'# Please enter your OpenStack Password: <taper le PASSWORD>'},
+                        {title:'Vérifier que l\'environnement est actif', cmd:'openstack server list'}
+                    ],
+                    note:'⚠️ OBLIGATOIRE avant toute commande openstack. À refaire à chaque nouveau terminal. Si erreur "Missing value auth-url" → vous avez oublié de sourcer le fichier.'
+                },
+                {
+                    id:'naming', title:'Convention de nommage (USERNAME partout)', type:'config',
+                    body:`<div class="thb">
+        <p>Toutes les ressources doivent inclure votre <strong>USERNAME</strong> dans leur nom. Exemple avec <code>PCU-FM3TSZZ</code> :</p>
+        <div class="cg">
+          <div class="cc"><div class="cc-h">Ressources Nova/Neutron</div><ul>
+            <li>Keypair : <code>keypairNova_PCU-FM3TSZZ</code></li>
+            <li>VM Nova : <code>VM_NOVA_PCU-FM3TSZZ</code></li>
+            <li>VM Cinder : <code>VM_CINDER_PCU-FM3TSZZ</code></li>
+            <li>Snapshot : <code>VM_NOVA_SNAPSHOT_PCU-FM3TSZZ</code></li>
+            <li>Réseau : <code>network_neutron_PCU-FM3TSZZ</code></li>
+            <li>Sous-réseau : <code>subnet_neutron_PCU-FM3TSZZ</code></li>
+            <li>Routeur : <code>router_neutron_PCU-FM3TSZZ</code></li>
+          </ul></div>
+          <div class="cc"><div class="cc-h">Ressources stockage</div><ul>
+            <li>Volume Cinder : <code>CINDER_VOLUME_PCU-FM3TSZZ</code></li>
+            <li>Conteneur Swift images : <code>images_PCU-FM3TSZZ</code></li>
+            <li>Conteneur Swift vidéos : <code>videos_PCU-FM3TSZZ</code></li>
+            <li>Conteneur My Drive : <code>my_drive_container_PCU-FM3TSZZ</code></li>
+          </ul></div>
+        </div>
+        <p style="margin-top:8px"><strong>Image OS standard :</strong> <code>Ubuntu 22.04 LTS Jammy Jellyfish</code></p>
+        <p><strong>Plus petit flavor :</strong> <code>a1-ram2-disk20-perf1</code> &nbsp;|&nbsp; <strong>Réseau direct :</strong> <code>ext-net1</code> &nbsp;|&nbsp; <strong>Réseau flottant :</strong> <code>ext-floating1</code></p>
+      </div>`
+                }
+            ]
+        },
+// ─── NOVA ─────────────────────────────────────────
+        {
+            id:'nova', name:'Nova', subtitle:'Compute — Gestion des instances VM', color:'#f97316', icon:'💻',
+            cards:[
+                {
+                    id:'nova-theory', title:'Théorie — Rôle de Nova', type:'theory',
+                    body:`<div class="thb">
+        <p>Nova est le composant de <strong>calcul</strong> d'OpenStack. Il gère le <strong>cycle de vie complet</strong> des instances (VMs).</p>
+        <ul>
+          <li><strong>Cycle de vie :</strong> BUILD → ACTIVE → SHUTOFF → RESIZE → VERIFY_RESIZE → DELETED</li>
+          <li><strong>Hyperviseurs supportés :</strong> KVM (défaut sur Linux), Xen, VMware, LXC, Hyper-V</li>
+          <li><strong>IaaS :</strong> Infrastructure as a Service — accès à de la puissance de calcul via API</li>
+          <li><strong>Interagit avec :</strong> Neutron (réseau) · Cinder (stockage) · Glance (images OS) · Keystone (auth)</li>
+          <li><strong>Flavor :</strong> gabarit définissant CPU + RAM + disque d'une instance</li>
+        </ul>
+        <p style="margin-top:8px"><strong>ext-net1 :</strong> réseau avec IP publique directe (pas de routeur nécessaire). <strong>ext-floating1 :</strong> réseau pour les IP flottantes (utilisé avec Neutron).</p>
+      </div>`
+                },
+                {
+                    id:'nova-list', title:'Lister les ressources disponibles', type:'commands',
+                    commands:[
+                        {label:'Images OS disponibles', cmd:'openstack image list'},
+                        {label:'Gabarits (CPU/RAM/disque)', cmd:'openstack flavor list'},
+                        {label:'Toutes les instances du projet', cmd:'openstack server list'},
+                        {label:'Paires de clés SSH', cmd:'openstack keypair list'},
+                        {label:'Réseaux disponibles', cmd:'openstack network list'}
+                    ]
+                },
+                {
+                    id:'nova-keypair', title:'Créer une paire de clés SSH', type:'tutorial',
+                    steps:[
+                        {title:'Créer la keypair et sauvegarder la clé privée dans un fichier .pem', cmd:'openstack keypair create keypairNova_USERNAME > keypairNova.pem'},
+                        {title:'OBLIGATOIRE — sécuriser les permissions (SSH refusera sinon)', cmd:'chmod 600 keypairNova.pem'},
+                        {title:'Vérifier la création', cmd:'openstack keypair list'}
+                    ],
+                    body:`<div class="note d" style="margin-top:10px">
+        <strong>⚠️ Pourquoi chmod 600 ?</strong><br>
+        SSH vérifie les permissions avant d'utiliser une clé privée. Si les permissions sont trop ouvertes (lisible par d'autres), SSH refuse :<br>
+        <code>WARNING: UNPROTECTED PRIVATE KEY FILE!</code><br>
+        <code>Permissions 0644 for 'keypairNova.pem' are too open.</code><br>
+        <code>chmod 600</code> = lecture+écriture pour le propriétaire uniquement, personne d'autre.
+      </div>`
+                },
+                {
+                    id:'nova-create', title:'Lancer une instance VM (workflow complet)', type:'tutorial',
+                    steps:[
+                        {title:'S\'assurer que l\'environnement est sourcé', cmd:'openstack image list'},
+                        {title:'Lancer la VM — tout sur UNE SEULE ligne', cmd:'openstack server create --image "Ubuntu 22.04 LTS Jammy Jellyfish" --flavor a1-ram2-disk20-perf1 --key-name keypairNova_USERNAME --network ext-net1 VM_NOVA_USERNAME'},
+                        {title:'Surveiller le statut (attendre ACTIVE)', cmd:'openstack server list'},
+                        {title:'Récupérer l\'adresse IP dans la colonne Networks', cmd:'# Exemple : ext-net1=195.15.203.112'},
+                        {title:'Connexion SSH (répondre "yes" à la première connexion)', cmd:'ssh -i keypairNova.pem ubuntu@195.15.203.112'}
+                    ],
+                    body:`<div class="note" style="margin-top:10px">
+        <strong>Première connexion SSH :</strong> le message <code>Are you sure you want to continue connecting (yes/no)?</code> est normal. Répondre <code>yes</code> → la clé publique du serveur est enregistrée dans <code>~/.ssh/known_hosts</code>. Sert à prévenir les attaques man-in-the-middle lors des connexions suivantes.
+      </div>`
+                },
+                {
+                    id:'nova-manage', title:'Gérer les instances (reboot, resize, snapshot, delete)', type:'commands',
+                    commands:[
+                        {label:'Redémarrage à froid (éteindre/rallumer)', cmd:'openstack server reboot --hard VM_NOVA_USERNAME'},
+                        {label:'Redémarrage doux (soft)', cmd:'openstack server reboot VM_NOVA_USERNAME'},
+                        {label:'Voir détails et statut de l\'instance', cmd:'openstack server show VM_NOVA_USERNAME'},
+                        {label:'Lister les flavors puis noter l\'ID', cmd:'openstack flavor list'},
+                        {label:'Lancer le redimensionnement', cmd:'openstack server resize --flavor <flavor_id> VM_NOVA_USERNAME'},
+                        {label:'Créer un snapshot', cmd:'openstack server image create --name VM_NOVA_SNAPSHOT_USERNAME VM_NOVA_USERNAME'},
+                        {label:'Lister les snapshots', cmd:'openstack image list --property image_type=snapshot'},
+                        {label:'Supprimer une instance', cmd:'openstack server delete VM_NOVA_USERNAME'},
+                        {label:'Vérifier la suppression', cmd:'openstack server list'}
+                    ],
+                    note:'⚠️ Après un resize → statut VERIFY_RESIZE → confirmer dans Horizon : colonne Actions → "Confirmer redimensionner/migrer".'
+                },
+                {
+                    id:'nova-web', title:'Service web complet : nginx + PHP-FPM + certbot HTTPS', type:'tutorial',
+                    steps:[
+                        {title:'Connexion SSH à la VM', cmd:'ssh -i keypairNova.pem ubuntu@<ip_instance>'},
+                        {title:'Mise à jour complète du système', cmd:'sudo apt update && sudo apt upgrade -y'},
+                        {title:'Redémarrer (applique les mises à jour kernel)', cmd:'sudo reboot'},
+                        {title:'Reconnecter SSH après redémarrage', cmd:'ssh -i keypairNova.pem ubuntu@<ip_instance>'},
+                        {title:'Afficher l\'IP publique (à communiquer à l\'enseignant)', cmd:'hostname -I'},
+                        {title:'→ L\'enseignant crée : DNS → Type A → USERNAME.cfpt.info → <votre_IP>', cmd:'# Attendre quelques minutes que le DNS se propage'},
+                        {title:'Installer nginx', cmd:'sudo apt install -y nginx'},
+                        {title:'Tester que nginx fonctionne', cmd:'curl http://localhost\n# Doit afficher le HTML de la page "Welcome to nginx!"'},
+                        {title:'Installer PHP-FPM et les extensions courantes', cmd:'sudo apt install -y php-fpm php-mbstring php-xml php-curl php-zip php-intl php-gd'},
+                        {title:'Vérifier le socket PHP-FPM créé', cmd:'ls /run/php/\n# Doit afficher: php-fpm.sock  php8.1-fpm.pid  php8.1-fpm.sock\n# php-fpm.sock est un lien symbolique vers php8.1-fpm.sock'},
+                        {title:'Créer le vhost nginx (remplacer USERNAME)', cmd:'sudo nano /etc/nginx/sites-available/USERNAME.cfpt.info'},
+                        {title:'Activer le site (créer un lien symbolique)', cmd:'sudo ln -s /etc/nginx/sites-available/USERNAME.cfpt.info /etc/nginx/sites-enabled/'},
+                        {title:'Désactiver le site par défaut', cmd:'sudo rm /etc/nginx/sites-enabled/default'},
+                        {title:'Tester la syntaxe de la config nginx', cmd:'sudo nginx -t\n# Doit afficher: syntax is ok / test is successful'},
+                        {title:'Recharger nginx sans coupure', cmd:'sudo systemctl reload nginx'},
+                        {title:'Vérifier que le firewall ne bloque pas (si ufw actif)', cmd:'sudo ufw status\nsudo ufw allow 80/tcp\nsudo ufw allow 443/tcp\n# Ou désactiver complètement:\nsudo ufw disable'},
+                        {title:'Vérifier dans Horizon : Network → Security Groups → Manage Rules\n→ Ajouter règles HTTP (port 80) et HTTPS (port 443) si absentes', cmd:'# Horizon : https://api.pub1.infomaniak.cloud/horizon/'},
+                        {title:'Installer certbot (client Let\'s Encrypt pour nginx)', cmd:'sudo apt install -y python3-certbot-nginx'},
+                        {title:'Lancer certbot', cmd:'sudo certbot --nginx'}
+                    ],
+                    body:`<div style="margin-top:12px">
+        <p style="font-size:12px;color:var(--text3);margin-bottom:6px">Contenu du fichier vhost nginx (étape 11) :</p>
+      </div>`
+                },
+                {
+                    id:'nova-nginx-conf', title:'Fichier de config nginx — vhost statique', type:'config',
+                    body:`<div style="padding:8px 0 0">
+        <p style="font-size:12px;color:var(--text2);margin-bottom:8px">Pour un site statique (HTML seul) :</p>
+      </div>`,
+                    fileblocks:[
+                        {name:'/etc/nginx/nginx.conf', content:`#user  nobody;
+worker_processes  1;
+
+events {
+    worker_connections  1024;
+}
+
+http {
+    include       mime.types;
+    default_type  application/octet-stream;
+
+    sendfile        on;
+    keepalive_timeout  65;
+
+    server {
+        listen       80;
+        server_name  USERNAME.cfpt.info;
+
+        root   html;
+        index  index.html index.htm;
+
+        location / {
+            try_files $uri $uri/ =404;
+        }
+
+        error_page   500 502 503 504  /50x.html;
+        location = /50x.html {
+            root   html;
+        }
+    }
+}`}
+                    ],
+                    body2:`<div style="margin-top:10px">
+        <p style="font-size:12px;color:var(--text2);margin-bottom:8px">Pour un site PHP (avec PHP-FPM) :</p>
+      </div>`
+                },
+                {
+                    id:'nova-nginx-php-conf', title:'Fichier de config nginx — vhost PHP-FPM', type:'config',
+                    fileblocks:[
+                        {name:'/etc/nginx/nginx.conf', content:`#user  nobody;
+worker_processes  1;
+
+events {
+    worker_connections  1024;
+}
+
+http {
+    include       mime.types;
+    default_type  application/octet-stream;
+
+    sendfile        on;
+    keepalive_timeout  65;
+
+    server {
+        listen       80;
+        server_name  USERNAME.cfpt.info;
+
+        root   html;
+        index  index.php index.html index.htm;
+
+        location / {
+            try_files $uri $uri/ =404;
+        }
+
+        # Passer tous les fichiers .php à PHP-FPM
+        location ~ \\.php$ {
+            include snippets/fastcgi-php.conf;
+            fastcgi_pass unix:/run/php/php-fpm.sock;
+        }
+
+        # Bloquer l'accès aux fichiers cachés (.env, .git, etc.)
+        location ~ /\\. {
+            deny all;
+        }
+
+        error_page   500 502 503 504  /50x.html;
+        location = /50x.html {
+            root   html;
+        }
+    }
+}`}
+                    ],
+                    commands:[
+                        {label:'Vérifier les sockets PHP disponibles', cmd:'ls -la /run/php/\n# php-fpm.sock -> /etc/alternatives/php-fpm.sock (lien symb.)'},
+                        {label:'Tester la config et recharger nginx', cmd:'sudo nginx -t && sudo systemctl reload nginx'},
+                        {label:'Statut PHP-FPM', cmd:'sudo systemctl status php-fpm'},
+                        {label:'Redémarrer PHP-FPM si besoin', cmd:'sudo systemctl restart php-fpm'},
+                        {label:'Logs erreurs nginx', cmd:'sudo tail -f /var/log/nginx/error.log'},
+                        {label:'Logs accès nginx', cmd:'sudo tail -f /var/log/nginx/access.log'}
+                    ],
+                    note:'socket "sans version" : on utilise /run/php/php-fpm.sock (lien symbolique) plutôt que /run/php/php8.1-fpm.sock — ainsi si la version PHP change le config reste valide.'
+                },
+                {
+                    id:'nova-certbot', title:'Certbot — dialogue complet (réponses exactes)', type:'tutorial',
+                    body:`<div style="padding:10px 0 0">
+        <p style="font-size:12px;color:var(--text2);margin-bottom:10px">Lancer : <code>sudo certbot --nginx</code> — voici chaque prompt et quoi répondre :</p>
+        <div class="prompt-block">
+          <div class="pq">Enter email address (used for urgent renewal and security notices)</div>
+          <div class="pa">USERNAME@cfpt.info</div>
+          <div style="font-size:10.5px;color:var(--text3);margin-top:2px">→ Une adresse fictive suffit, ex: PCU-FM3TSZZ@cfpt.info</div>
+        </div>
+        <div class="prompt-block">
+          <div class="pq">Please read the Terms of Service at https://letsencrypt.org/documents/LE-SA-v1.4-April-3-2024.pdf<br>You must agree in order to register with the ACME server. Do you agree? [Y]es/[N]o:</div>
+          <div class="pa">Y</div>
+        </div>
+        <div class="prompt-block">
+          <div class="pq">Would you be willing, once your first certificate is issued, to share your email address with the Electronic Frontier Foundation, a founding partner of the Let's Encrypt project? [Y]es/[N]o:</div>
+          <div class="pa">N</div>
+        </div>
+        <div class="prompt-block">
+          <div class="pq">Which names would you like to activate HTTPS for?<br>We recommend selecting either all domains, or all domains in a VirtualHost/server block.<br>- - - - - - - - -<br>1: USERNAME.cfpt.info<br>- - - - - - - - -<br>Select the appropriate numbers separated by commas and/or spaces, or leave input blank to select all options shown (Enter 'c' to cancel):</div>
+          <div class="pa">1  (ou appuyer Entrée pour tout sélectionner)</div>
+        </div>
+        <div class="prompt-block">
+          <div class="pq">Please choose whether or not to redirect HTTP traffic to HTTPS, removing HTTP access.<br>1: No redirect - Make no further changes to the webserver configuration.<br>2: Redirect - Make all HTTP requests redirect to HTTPS. Recommended for most sites.</div>
+          <div class="pa">2  (redirection HTTP → HTTPS recommandée)</div>
+        </div>
+        <div class="note s" style="margin-top:10px">
+          <strong>✅ Succès :</strong> Certbot modifie automatiquement le fichier nginx pour ajouter HTTPS. Le site est accessible immédiatement avec 🔒 dans la barre d'adresse.<br>
+          Le certificat est valide 90 jours et se renouvelle automatiquement.
+        </div>
+        <div class="note d" style="margin-top:8px">
+          <strong>⚠️ Erreur "Connection refused" ou "DNS problem" ?</strong><br>
+          1. Le DNS n'est pas encore propagé → attendre 5-15 min et réessayer<br>
+          2. Le port 80 est bloqué → vérifier Security Groups dans Horizon et <code>sudo ufw status</code><br>
+          3. nginx n'est pas démarré → <code>sudo systemctl status nginx</code>
+        </div>
+      </div>`
+                }
+            ]
+        },
+// ─── CINDER ───────────────────────────────────────
+        {
+            id:'cinder', name:'Cinder', subtitle:'Block Storage — Volumes persistants', color:'#60a5fa', icon:'💾',
+            cards:[
+                {
+                    id:'cinder-theory', title:'Théorie — Cinder vs Swift (différences clés)', type:'theory',
+                    body:`<div class="thb">
+        <div class="cg">
+          <div class="cc"><div class="cc-h" style="color:#60a5fa">💾 Cinder (Block Storage)</div><ul>
+            <li>Volumes = <strong>disques durs virtuels</strong> pour VMs</li>
+            <li>Accès comme un <strong>disque local</strong> (R/W rapide)</li>
+            <li>Nécessite : <code>mkfs</code> (formater) + <code>mount</code> (monter)</li>
+            <li>Usage : BDD, systèmes de fichiers, applis</li>
+            <li>Snapshots, redimensionnement possible</li>
+            <li>Backends : SAN, NAS, Ceph</li>
+          </ul></div>
+          <div class="cc"><div class="cc-h" style="color:#22d3ee">🗄️ Swift (Object Storage)</div><ul>
+            <li>Stockage de <strong>fichiers non structurés</strong></li>
+            <li>Images, vidéos, backups, logs, assets</li>
+            <li>Accès via <strong>API RESTful / URL HTTP</strong></li>
+            <li>Pas de montage nécessaire</li>
+            <li>Scalabilité massive (pétaoctets)</li>
+            <li>Réplication automatique, haute dispo</li>
+          </ul></div>
+        </div>
+        <p style="margin-top:8px"><strong>Résumé :</strong> Cinder = disque pour VM. Swift = cloud storage pour fichiers/assets accessibles par URL.</p>
+      </div>`
+                },
+                {
+                    id:'cinder-workflow', title:'Workflow complet : volume → VM → formater → monter', type:'tutorial',
+                    steps:[
+                        {title:'Vérifier la keypair existante', cmd:'openstack keypair list'},
+                        {title:'Créer la VM', cmd:'openstack server create --image "Ubuntu 22.04 LTS Jammy Jellyfish" --flavor a1-ram2-disk20-perf1 --key-name keypairNova_USERNAME --network ext-net1 VM_CINDER_USERNAME'},
+                        {title:'Attendre que la VM soit ACTIVE', cmd:'openstack server list'},
+                        {title:'Créer un volume Cinder de 2 Go', cmd:'openstack volume create --size 2 CINDER_VOLUME_USERNAME'},
+                        {title:'Vérifier que le volume est "available"', cmd:'openstack volume list'},
+                        {title:'Attacher le volume à la VM', cmd:'openstack server add volume VM_CINDER_USERNAME CINDER_VOLUME_USERNAME'},
+                        {title:'Récupérer l\'IP de la VM', cmd:'openstack server list'},
+                        {title:'Connexion SSH', cmd:'ssh -i keypairNova.pem ubuntu@<ip>'},
+                        {title:'Identifier les disques (ne pas confondre avec /dev/vda = système)', cmd:'lsblk\n# Sortie attendue:\n# vda    252:0   30G  (disque système - NE PAS TOUCHER)\n# vdb    252:16   2G  (votre nouveau volume)'},
+                        {title:'Formater le volume en ext4', cmd:'sudo mkfs.ext4 /dev/vdb\n# Si le disque s\'appelle sdb: sudo mkfs.ext4 /dev/sdb'},
+                        {title:'Créer un point de montage', cmd:'sudo mkdir -p /mnt/cinder'},
+                        {title:'Monter le volume', cmd:'sudo mount /dev/vdb /mnt/cinder'},
+                        {title:'Vérifier le montage', cmd:'df -h\n# Doit afficher /dev/vdb monté sur /mnt/cinder'}
+                    ],
+                    body:`<div class="note" style="margin-top:12px">
+        <strong>⚠️ /dev/vdb ou /dev/sdb ?</strong> Dépend du driver de virtualisation. Utiliser <code>lsblk</code> pour identifier. Le disque sans partitions et de la taille choisie = votre volume. Ne JAMAIS formater <code>vda/sda</code> = disque système de la VM !
+      </div>`
+                },
+                {
+                    id:'cinder-cmd', title:'Commandes Cinder essentielles', type:'commands',
+                    commands:[
+                        {label:'Lister les volumes', cmd:'openstack volume list'},
+                        {label:'Créer un volume', cmd:'openstack volume create --size 2 CINDER_VOLUME_USERNAME'},
+                        {label:'Détails d\'un volume', cmd:'openstack volume show CINDER_VOLUME_USERNAME'},
+                        {label:'Attacher à une VM', cmd:'openstack server add volume VM_CINDER_USERNAME CINDER_VOLUME_USERNAME'},
+                        {label:'Identifier les disques dans la VM (SSH)', cmd:'lsblk'},
+                        {label:'Formater en ext4', cmd:'sudo mkfs.ext4 /dev/vdb'},
+                        {label:'Monter le volume', cmd:'sudo mount /dev/vdb /mnt/cinder'},
+                        {label:'Quitter la VM SSH', cmd:'exit'},
+                        {label:'Détacher le volume (depuis le poste local)', cmd:'openstack server remove volume VM_CINDER_USERNAME CINDER_VOLUME_USERNAME'},
+                        {label:'Supprimer le volume', cmd:'openstack volume delete CINDER_VOLUME_USERNAME'}
+                    ]
+                }
+            ]
+        },
+// ─── SWIFT ────────────────────────────────────────
+        {
+            id:'swift', name:'Swift', subtitle:'Object Storage — Stockage d\'objets', color:'#22d3ee', icon:'🗄️',
+            cards:[
+                {
+                    id:'swift-theory', title:'Théorie — Stockage d\'objets Swift', type:'theory',
+                    body:`<div class="thb">
+        <p>Swift stocke des <strong>objets</strong> (fichiers) dans des <strong>conteneurs</strong> (≈ dossiers/buckets S3). Pas de hiérarchie de dossiers, accès par URL.</p>
+        <ul>
+          <li><strong>Conteneur :</strong> espace de nommage pour des objets (comme un bucket)</li>
+          <li><strong>Objet :</strong> un fichier avec ses métadonnées</li>
+          <li><strong>ACL :</strong> Access Control List — contrôle qui peut lire/écrire. Privé par défaut.</li>
+          <li><strong>ACL publique :</strong> <code>.r:*,.rlistings</code> = tout le monde peut lire et lister</li>
+          <li><strong>Réplication automatique :</strong> les données sont copiées sur plusieurs serveurs</li>
+        </ul>
+        <p style="margin-top:8px"><strong>URL d'accès public :</strong> <code>https://api.pub1.infomaniak.cloud/swift/v1/AUTH_xxx/conteneur/fichier.jpg</code></p>
+      </div>`
+                },
+                {
+                    id:'swift-setup', title:'Créer et configurer les conteneurs Swift', type:'tutorial',
+                    steps:[
+                        {title:'Sourcer l\'environnement si pas déjà fait', cmd:'source PCP-XXXXXXX-openrc.sh'},
+                        {title:'Créer le conteneur images', cmd:'openstack container create images_USERNAME'},
+                        {title:'Créer le conteneur vidéos', cmd:'openstack container create videos_USERNAME'},
+                        {title:'Rendre images public (lecture + listing)', cmd:'openstack container set --property read-acl=".r:*,.rlistings" images_USERNAME'},
+                        {title:'Rendre videos public', cmd:'openstack container set --property read-acl=".r:*,.rlistings" videos_USERNAME'},
+                        {title:'Vérifier la liste des conteneurs', cmd:'openstack container list'},
+                        {title:'Vérifier les ACL et détails d\'un conteneur', cmd:'openstack container show images_USERNAME'},
+                        {title:'Tester l\'upload d\'un fichier', cmd:'echo "Test Swift" > test.txt\nopenstack object create images_USERNAME test.txt'},
+                        {title:'Vérifier la présence du fichier', cmd:'openstack object list images_USERNAME'}
+                    ],
+                    note:'Par défaut les conteneurs sont PRIVÉS. ".r:*,.rlistings" = public en lecture (n\'importe qui peut télécharger). Pour usage privé, ne pas configurer les ACL.'
+                },
+                {
+                    id:'swift-cmd', title:'Commandes Swift essentielles', type:'commands',
+                    commands:[
+                        {label:'Lister les conteneurs', cmd:'openstack container list'},
+                        {label:'Détails + ACL d\'un conteneur', cmd:'openstack container show images_USERNAME'},
+                        {label:'Uploader un objet', cmd:'openstack object create images_USERNAME mon_fichier.jpg'},
+                        {label:'Lister les objets d\'un conteneur', cmd:'openstack object list images_USERNAME'},
+                        {label:'Télécharger un objet', cmd:'openstack object save images_USERNAME mon_fichier.jpg'},
+                        {label:'Supprimer un objet', cmd:'openstack object delete images_USERNAME mon_fichier.jpg'},
+                        {label:'Supprimer un conteneur (doit être vide)', cmd:'openstack container delete images_USERNAME'}
+                    ]
+                }
+            ]
+        },
+// ─── NEUTRON ──────────────────────────────────────
+        {
+            id:'neutron', name:'Neutron', subtitle:'Networking — Réseau virtuel & IP flottantes', color:'#4ade80', icon:'🌐',
+            cards:[
+                {
+                    id:'neutron-theory', title:'Théorie — Neutron (NaaS)', type:'theory',
+                    body:`<div class="thb">
+        <p>Neutron fournit le <strong>réseau en tant que service (NaaS)</strong>. Il gère toute la couche réseau virtuelle.</p>
+        <ul>
+          <li><strong>Réseau virtuel :</strong> réseau L2 isolé entre VMs</li>
+          <li><strong>Sous-réseau (subnet) :</strong> plage d'adresses IP (CIDR ex: 192.168.1.0/24)</li>
+          <li><strong>Routeur :</strong> connecte le réseau privé au réseau externe (internet)</li>
+          <li><strong>IP flottante :</strong> IP publique assignable dynamiquement à une VM</li>
+          <li><strong>Groupe de sécurité :</strong> firewall virtuel (règles IN/OUT par port/protocole)</li>
+        </ul>
+        <p style="margin-top:8px"><strong>Différence avec Nova ext-net1 :</strong></p>
+        <p>Nova <code>ext-net1</code> = IP publique directe sur la VM (simple). Neutron = réseau privé 192.168.x.x + routeur + IP flottante optionnelle (plus flexible, infrastructure réelle).</p>
+        <p style="margin-top:6px"><strong>Flux réseau :</strong> VM (192.168.1.x) → interface routeur → ext-floating1 → internet</p>
+      </div>`
+                },
+                {
+                    id:'neutron-setup', title:'Configurer un réseau Neutron complet', type:'tutorial',
+                    steps:[
+                        {title:'Créer un réseau privé', cmd:'openstack network create network_neutron_USERNAME'},
+                        {title:'Créer un sous-réseau (CIDR = plage IP privée)', cmd:'openstack subnet create --network network_neutron_USERNAME --subnet-range 192.168.1.0/24 subnet_neutron_USERNAME'},
+                        {title:'Créer un routeur', cmd:'openstack router create router_neutron_USERNAME'},
+                        {title:'Connecter le routeur au réseau externe (passerelle)', cmd:'openstack router set --external-gateway ext-floating1 router_neutron_USERNAME'},
+                        {title:'Ajouter le sous-réseau au routeur (interface interne)', cmd:'openstack router add subnet router_neutron_USERNAME subnet_neutron_USERNAME'},
+                        {title:'Vérifier les réseaux créés', cmd:'openstack network list'},
+                        {title:'Vérifier les sous-réseaux', cmd:'openstack subnet list'},
+                        {title:'Vérifier le routeur', cmd:'openstack router show router_neutron_USERNAME\n# Chercher "external_gateway_info" → doit contenir ext-floating1'}
+                    ],
+                    note:'Vérifier dans Horizon : Network → Network Topology → vous devez voir le réseau privé connecté au routeur, lui-même connecté au réseau ext-floating1.'
+                },
+                {
+                    id:'neutron-instance', title:'Créer une VM sur le réseau Neutron + IP flottante', type:'tutorial',
+                    steps:[
+                        {title:'Créer la VM sur le réseau privé Neutron', cmd:'openstack server create --flavor a1-ram2-disk20-perf1 --image "Ubuntu 22.04 LTS Jammy Jellyfish" --network network_neutron_USERNAME --key-name keypairNova_USERNAME INSTANCE_NEUTRON_USERNAME'},
+                        {title:'Attendre que la VM soit ACTIVE', cmd:'openstack server list'},
+                        {title:'Créer une IP flottante depuis ext-floating1', cmd:'openstack floating ip create ext-floating1\n# Note l\'IP affichée, ex: 195.15.197.149'},
+                        {title:'Associer l\'IP flottante à la VM', cmd:'openstack server add floating ip INSTANCE_NEUTRON_USERNAME 195.15.197.149'},
+                        {title:'Vérifier l\'association', cmd:'openstack server list\n# La VM doit avoir 2 IPs: 192.168.1.x ET l\'IP flottante'},
+                        {title:'Connexion SSH via l\'IP flottante', cmd:'ssh -i keypairNova.pem ubuntu@195.15.197.149'},
+                        {title:'Tester la connectivité internet depuis la VM', cmd:'ping -c 3 8.8.8.8'}
+                    ],
+                    body:`<div class="note d" style="margin-top:12px">
+        <strong>⚠️ SSH refusé ou timeout ?</strong><br>
+        1. Vérifier les Security Groups dans Horizon → Network → Security Groups → Manage Rules<br>
+        → Ajouter règle Ingress : TCP port 22 (SSH), port 80 (HTTP), port 443 (HTTPS)<br>
+        2. La clé .pem est dans ~/.ssh/ — dossier CACHÉ (CTRL+H pour afficher dans le gestionnaire)
+      </div>`
+                },
+                {
+                    id:'neutron-cmd', title:'Commandes Neutron essentielles', type:'commands',
+                    commands:[
+                        {label:'Lister les réseaux', cmd:'openstack network list'},
+                        {label:'Lister les sous-réseaux', cmd:'openstack subnet list'},
+                        {label:'Lister les routeurs', cmd:'openstack router list'},
+                        {label:'Détails d\'un routeur', cmd:'openstack router show router_neutron_USERNAME'},
+                        {label:'Lister les IPs flottantes', cmd:'openstack floating ip list'},
+                        {label:'Créer une IP flottante', cmd:'openstack floating ip create ext-floating1'},
+                        {label:'Associer IP flottante à une VM', cmd:'openstack server add floating ip INSTANCE_NEUTRON_USERNAME <ip_flottante>'},
+                        {label:'Désassocier une IP flottante', cmd:'openstack server remove floating ip INSTANCE_NEUTRON_USERNAME <ip_flottante>'},
+                        {label:'Supprimer une IP flottante', cmd:'openstack floating ip delete <ip_flottante>'}
+                    ]
+                }
+            ]
+        },
+// ─── NEXTCLOUD ────────────────────────────────────
+        {
+            id:'nextcloud', name:'Nextcloud', subtitle:'SaaS — Plateforme collaborative self-hosted', color:'#c084fc', icon:'☁️',
+            cards:[
+                {
+                    id:'nc-theory', title:'Théorie — Nextcloud (SaaS open source)', type:'theory',
+                    body:`<div class="thb">
+        <p>Nextcloud est une alternative open source self-hosted à Google Drive / OneDrive / Office 365. On déploie le service <strong>sur notre propre infrastructure</strong> → contrôle total des données.</p>
+        <p style="margin-top:7px"><strong>Applications principales :</strong></p>
+        <div class="cg">
+          <div class="cc"><ul>
+            <li>📁 <strong>Fichiers</strong> — stockage, sync, partage</li>
+            <li>📅 <strong>Agenda</strong> — calendrier collaboratif</li>
+            <li>👥 <strong>Contacts</strong> — carnet d'adresses</li>
+            <li>📝 <strong>Édition en ligne</strong> — documents collaboratifs temps réel</li>
+          </ul></div>
+          <div class="cc"><ul>
+            <li>💬 <strong>Talk</strong> — messagerie instantanée</li>
+            <li>✅ <strong>Deck</strong> — gestionnaire de tâches</li>
+            <li>🖼️ <strong>Photos</strong> — galerie</li>
+            <li>🔖 <strong>Bookmarks</strong> — marque-pages</li>
+          </ul></div>
+        </div>
+        <p style="margin-top:8px"><strong>Stockage des fichiers :</strong> dans un volume Docker → persistant même si le conteneur est supprimé et recréé. Les fichiers se trouvent dans <code>/var/lib/docker/volumes/</code> sur le système hôte.</p>
+      </div>`
+                },
+                {
+                    id:'nc-simple', title:'Installation Docker simple (1 commande)', type:'tutorial',
+                    steps:[
+                        {title:'Télécharger l\'image officielle Nextcloud', cmd:'docker pull nextcloud'},
+                        {title:'Lancer le conteneur (port 8080 → 80 interne)', cmd:'docker run -d -p 8080:80 nextcloud'},
+                        {title:'Vérifier que le conteneur tourne', cmd:'docker ps'},
+                        {title:'Accéder à Nextcloud dans le navigateur', cmd:'# http://localhost:8080/'},
+                        {title:'Créer le compte administrateur sur la page d\'accueil', cmd:'# Remplir : username admin, password fort\n# Cliquer "Installer"'},
+                        {title:'Installer les applications recommandées', cmd:'# Cliquer "Installer les applications recommandées" ou "Ignorer"'}
+                    ],
+                    body:`<div class="note" style="margin-top:10px">
+        <strong>Où sont les fichiers ?</strong> Dans un volume Docker interne. Pour trouver : <code>docker inspect nextcloud | grep Mounts</code>. Ils survivent aux redémarrages du conteneur.
+      </div>`
+                },
+                {
+                    id:'nc-mariadb', title:'Installation avec MariaDB (base de données externe)', type:'tutorial',
+                    steps:[
+                        {title:'Générer un mot de passe aléatoire pour MariaDB', cmd:"PASSWORD=$(head /dev/urandom | tr -dc A-Za-z0-9$ | head -c 12)\necho $PASSWORD"},
+                        {title:'Lancer le conteneur MariaDB', cmd:'docker run -d --name db --env MARIADB_ROOT_PASSWORD=$PASSWORD mariadb:latest'},
+                        {title:'Attendre quelques secondes que MariaDB démarre', cmd:'sleep 5 && docker ps'},
+                        {title:'Récupérer l\'IP du conteneur db', cmd:"IP=$(docker inspect db | grep '\"IPAddress\"' | tail -1 | awk '{print $2}' | tr -d '\",')\necho $IP"},
+                        {title:'Entrer dans le conteneur db', cmd:'docker exec -it db bash'},
+                        {title:'Connexion à MariaDB', cmd:'mariadb -uroot -p\n# Entrer le PASSWORD généré à l\'étape 1'},
+                        {title:'Créer la base de données', cmd:'CREATE DATABASE nextcloud;'},
+                        {title:'Créer un utilisateur pour Nextcloud (adapter l\'IP)', cmd:"GRANT ALL PRIVILEGES ON nextcloud.* TO 'nextcloud'@'172.17.0.3' IDENTIFIED BY 'MonMotDePasse123';"},
+                        {title:'Appliquer les privilèges et quitter', cmd:'FLUSH PRIVILEGES;\nexit'},
+                        {title:'Quitter le conteneur db', cmd:'exit'},
+                        {title:'Lancer Nextcloud', cmd:'docker run -d -p 8080:80 --name nextcloud nextcloud'},
+                        {title:'Accéder à http://localhost:8080/ et configurer la BDD MariaDB', cmd:'# Storage & database → MySQL/MariaDB\n# User: nextcloud\n# Password: MonMotDePasse123\n# Database: nextcloud\n# Host: <IP du conteneur db>'}
+                    ]
+                },
+                {
+                    id:'nc-dev', title:'Environnement de développement Nextcloud (Docker Dev)', type:'tutorial',
+                    steps:[
+                        {title:'Arrêter le Nextcloud simple si actif', cmd:'docker stop nextcloud && docker rm nextcloud'},
+                        {title:'Installer les dépendances', cmd:'sudo apt update && sudo apt install curl git -y'},
+                        {title:'Vérifier ou installer Docker Compose', cmd:'docker-compose --version'},
+                        {title:'Cloner le dépôt de dev', cmd:'git clone https://github.com/juliushaertl/nextcloud-docker-dev\ncd nextcloud-docker-dev'},
+                        {title:'Lancer le bootstrap (télécharge le code Nextcloud — plusieurs minutes)', cmd:'./bootstrap.sh'},
+                        {title:'Ajouter l\'entrée hosts pour nextcloud.local', cmd:"sudo sh -c \"echo '127.0.0.1 nextcloud.local' >> /etc/hosts\""},
+                        {title:'Vérifier si Apache utilise le port 80', cmd:'sudo lsof -i :80'},
+                        {title:'Arrêter Apache si nécessaire', cmd:'sudo service apache2 stop'},
+                        {title:'Lancer Nextcloud + proxy', cmd:'docker-compose up nextcloud proxy\n# Attendre que les messages s\'arrêtent (~2-3 min, soyez patient)'},
+                        {title:'Accéder à Nextcloud', cmd:'# http://nextcloud.local\n# Login: admin  /  Password: admin'}
+                    ],
+                    notes:[
+                        'Le chargement initial prend ~30 secondes. Beaucoup de messages colorés = normal.',
+                        'Template app : https://apps.nextcloud.com/developer/apps/generate — nom en CamelCase ex: MonApp, URL fictive ok ex: http://test.com',
+                        'Copier le dossier app dans : nextcloud-docker-dev/workspace/server/apps-extra/',
+                        'Activer dans Nextcloud → Paramètres → Apps → chercher votre app → Activer (bouton rouge "non testée" → OK)'
+                    ]
+                }
+            ]
+        },
+// ─── MY DRIVE ─────────────────────────────────────
+        {
+            id:'mydrive', name:'My Drive', subtitle:'Projet PHP + OpenStack Swift', color:'#fb7185', icon:'📁',
+            cards:[
+                {
+                    id:'md-overview', title:'Architecture du projet My Drive', type:'theory',
+                    body:`<div class="thb">
+        <p>Application web PHP simulant Google Drive, utilisant <strong>OpenStack Swift</strong> comme stockage backend.</p>
+        <div class="cg">
+          <div class="cc"><div class="cc-h">Stack technique</div><ul>
+            <li>Serveur web : <strong>nginx</strong></li>
+            <li>PHP : <strong>PHP-FPM</strong> (via socket)</li>
+            <li>SDK OpenStack : <strong>php-opencloud/openstack</strong></li>
+            <li>Env vars : <strong>vlucas/phpdotenv</strong></li>
+            <li>UI : <strong>Bootstrap</strong> (responsive)</li>
+          </ul></div>
+          <div class="cc"><div class="cc-h">Fonctionnalités</div><ul>
+            <li>📤 Upload de fichiers vers Swift</li>
+            <li>📋 Lister les fichiers du conteneur</li>
+            <li>📥 Télécharger un fichier depuis Swift</li>
+            <li>🗑️ Supprimer un fichier de Swift</li>
+          </ul></div>
+        </div>
+        <p style="margin-top:8px"><strong>Fichiers clés :</strong> <code>index.php</code> (liste/upload/delete) · <code>src/download.php</code> (téléchargement) · <code>.env</code> (config OpenStack)</p>
+        <p style="margin-top:5px"><strong>Stockage :</strong> les fichiers vont dans Swift (cloud Infomaniak) — visibles dans Horizon → Object Store → Containers</p>
+      </div>`
+                },
+                {
+                    id:'md-swift-container', title:'Créer le conteneur Swift pour My Drive', type:'commands',
+                    commands:[
+                        {label:'Créer le conteneur (avec votre USERNAME)', cmd:'openstack container create my_drive_container_USERNAME'},
+                        {label:'Vérifier', cmd:'openstack container list'}
+                    ]
+                },
+                {
+                    id:'md-vm-install', title:'Installation complète sur VM Nova (nginx + PHP-FPM)', type:'tutorial',
+                    steps:[
+                        {title:'SSH sur la VM Nova (déjà créée)', cmd:'ssh -i keypairNova.pem ubuntu@<ip_vm>'},
+                        {title:'Mise à jour du système', cmd:'sudo apt update && sudo apt upgrade -y'},
+                        {title:'Installer nginx', cmd:'sudo apt install -y nginx'},
+                        {title:'Installer PHP-FPM et toutes les extensions nécessaires', cmd:'sudo apt install -y php-fpm php-mbstring php-xml php-curl php-zip php-intl php-gd'},
+                        {title:'Vérifier le socket PHP-FPM (noter le nom exact)', cmd:'ls -la /run/php/\n# Résultat attendu:\n# php-fpm.sock -> /etc/alternatives/php-fpm.sock  (lien symb. SANS version)\n# php8.1-fpm.pid\n# php8.1-fpm.sock                                (socket réel)'},
+                        {title:'Installer Composer (gestionnaire de dépendances PHP)', cmd:'sudo apt install -y composer'},
+                        {title:'Créer le dossier du projet', cmd:'sudo mkdir -p /var/www/my-drive\nsudo chown -R ubuntu:ubuntu /var/www/my-drive'},
+                        {title:'Aller dans le dossier et installer les dépendances PHP', cmd:'cd /var/www/my-drive\ncomposer require php-opencloud/openstack vlucas/phpdotenv'},
+                        {title:'Créer le fichier .env avec vos identifiants OpenStack', cmd:'nano /var/www/my-drive/.env'},
+                        {title:'Copier les fichiers PHP du projet (index.php, src/download.php)', cmd:'# Via scp depuis votre poste local:\nscp -i keypairNova.pem index.php ubuntu@<ip>:/var/www/my-drive/\nscp -i keypairNova.pem src/download.php ubuntu@<ip>:/var/www/my-drive/src/'},
+                        {title:'Donner les bonnes permissions à nginx', cmd:'sudo chown -R www-data:www-data /var/www/my-drive\nsudo chmod -R 755 /var/www/my-drive\n# Sauf .env : lecture seule pour www-data\nsudo chmod 640 /var/www/my-drive/.env'},
+                        {title:'Créer le vhost nginx', cmd:'sudo nano /etc/nginx/sites-available/my-drive'},
+                        {title:'Activer le site', cmd:'sudo ln -s /etc/nginx/sites-available/my-drive /etc/nginx/sites-enabled/'},
+                        {title:'Désactiver le site par défaut', cmd:'sudo rm -f /etc/nginx/sites-enabled/default'},
+                        {title:'Tester et recharger nginx', cmd:'sudo nginx -t && sudo systemctl reload nginx'},
+                        {title:'Tester le site', cmd:'curl http://localhost\n# Ou ouvrir http://<ip_vm> dans le navigateur'}
+                    ]
+                },
+                {
+                    id:'md-env-file', title:'Fichier .env — Configuration OpenStack', type:'config',
+                    fileblocks:[
+                        {name:'/var/www/my-drive/.env', content:`# Informations d'authentification OpenStack
+# Valeurs trouvées dans le fichier PCP-XXXXXXX-openrc.sh
+
+OS_AUTH_URL=https://api.pub1.infomaniak.cloud/identity/v3
+OS_PROJECT_ID=<votre_project_id>
+OS_PROJECT_NAME=<votre_project_name>
+OS_USER_DOMAIN_NAME=Default
+OS_USERNAME=<votre_USERNAME>
+OS_PASSWORD=<votre_PASSWORD_recu_par_email>
+OS_REGION_NAME=dc3-a
+OS_INTERFACE=public
+OS_IDENTITY_API_VERSION=3
+
+# Nom du conteneur Swift (avec votre USERNAME)
+SWIFT_CONTAINER_NAME=my_drive_container_USERNAME`}
+                    ],
+                    note:'⚠️ Le fichier .env contient des secrets — ne jamais le committer dans git. Les valeurs OS_PROJECT_ID etc. se trouvent dans le fichier openrc.sh téléchargé depuis Horizon.'
+                },
+                {
+                    id:'md-nginx-conf', title:'Config nginx — vhost PHP-FPM My Drive', type:'config',
+                    fileblocks:[
+                        {name:'/etc/nginx/sites-available/my-drive', content:`server {
+    listen 80;
+    listen [::]:80;
+    server_name <ip_vm_ou_domaine>;
+
+    root /var/www/my-drive;
+    index index.php index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    # Transmettre les fichiers .php à PHP-FPM
+    # SANS VERSION : /run/php/php-fpm.sock (lien symbolique)
+    location ~ \\.php$ {
+        include snippets/fastcgi-php.conf;
+        fastcgi_pass unix:/run/php/php-fpm.sock;
+    }
+
+    # Bloquer l'accès au fichier .env et fichiers cachés
+    location ~ /\\. {
+        deny all;
+    }
+
+    # Bloquer l'accès au dossier vendor et composer
+    location ~* /(vendor|composer\\.json|composer\\.lock) {
+        deny all;
+    }
+}`}
+                    ],
+                    commands:[
+                        {label:'Tester la syntaxe nginx', cmd:'sudo nginx -t\n# Doit afficher: syntax is ok\n#               test is successful'},
+                        {label:'Recharger nginx (sans coupure)', cmd:'sudo systemctl reload nginx'},
+                        {label:'Redémarrer PHP-FPM', cmd:'sudo systemctl restart php-fpm'},
+                        {label:'Vérifier que PHP fonctionne (créer fichier de test)', cmd:'echo "<?php phpinfo(); ?>" | sudo tee /var/www/my-drive/info.php\n# Accéder à http://<ip>/info.php → supprimer ensuite!\nsudo rm /var/www/my-drive/info.php'},
+                        {label:'Logs nginx si erreur', cmd:'sudo tail -20 /var/log/nginx/error.log'}
+                    ]
+                },
+                {
+                    id:'md-phpdotenv', title:'Utiliser phpdotenv dans PHP', type:'config',
+                    fileblocks:[
+                        {name:'En-tête de index.php et download.php', content:`<?php
+require 'vendor/autoload.php';
+
+use Dotenv\\Dotenv;
+
+// Charger le fichier .env depuis le répertoire racine du projet
+$dotenv = Dotenv::createImmutable(__DIR__);
+$dotenv->load();
+
+// Accéder aux variables d'environnement
+$authUrl       = getenv('OS_AUTH_URL');       // ou $_ENV['OS_AUTH_URL']
+$projectId     = getenv('OS_PROJECT_ID');
+$username      = getenv('OS_USERNAME');
+$password      = getenv('OS_PASSWORD');
+$region        = getenv('OS_REGION_NAME');
+$containerName = getenv('SWIFT_CONTAINER_NAME');
+
+// Connexion à OpenStack
+$openstack = new \\OpenStack\\OpenStack([
+    'authUrl'  => $authUrl,
+    'region'   => $region,
+    'user'     => [
+        'name'   => $username,
+        'domain' => ['name' => getenv('OS_USER_DOMAIN_NAME')],
+        'password' => $password,
+    ],
+    'scope' => ['project' => ['id' => $projectId]],
+]);
+
+$objectStore = $openstack->objectStoreV1();
+$container   = $objectStore->getContainer($containerName);`}
+                    ]
+                },
+                {
+                    id:'md-docker', title:'Alternative Docker — Build et déploiement', type:'tutorial',
+                    steps:[
+                        {title:'Créer le Dockerfile à la racine du projet', cmd:'nano Dockerfile'},
+                        {title:'Construire l\'image Docker', cmd:'docker-compose build'},
+                        {title:'Lancer le conteneur en arrière-plan', cmd:'docker-compose up -d'},
+                        {title:'Accéder à l\'application', cmd:'# http://localhost:8080/'},
+                        {title:'Voir les logs si problème', cmd:'docker-compose logs -f'}
+                    ],
+                    body:`<div style="margin-top:10px">
+        <p style="font-size:12px;color:var(--text2);margin-bottom:8px">Contenu du <strong>Dockerfile</strong> :</p>
+      </div>`
+                },
+                {
+                    id:'md-dockerfile', title:'Dockerfile et docker-compose.yml', type:'config',
+                    fileblocks:[
+                        {name:'Dockerfile', content:`FROM php:8.1-apache
+# php:8.1-apache = image officielle PHP 8.1 + Apache préinstallés
+
+# Installer les extensions PHP nécessaires pour OpenStack SDK
+RUN docker-php-ext-install intl
+
+# Installer les extensions mbstring, xml, curl via apt
+RUN apt-get update && apt-get install -y \\
+    libxml2-dev \\
+    libcurl4-openssl-dev \\
+    && apt-get clean
+
+# Copier tous les fichiers du projet dans le DocumentRoot Apache
+COPY . /var/www/html/
+
+# Définir www-data comme propriétaire (utilisateur Apache)
+# -R = récursif sur tous les fichiers et sous-dossiers
+RUN chown -R www-data:www-data /var/www/html/`},
+                        {name:'docker-compose.yml', content:`version: '3.8'
+
+services:
+  my-drive:
+    build: .
+    container_name: my-drive
+    ports:
+      - "8080:80"    # port hôte:port conteneur
+    restart: unless-stopped`}
+                    ],
+                    notes:[
+                        '/var/www/html/ = répertoire par défaut qu\'Apache expose sur le web',
+                        'www-data = utilisateur sous lequel Apache tourne sur Linux — lui donner les droits permet à Apache de lire/écrire les fichiers',
+                        'Les fichiers uploadés vont dans Swift (cloud) — pas dans le conteneur — ils restent visibles dans Horizon même si le conteneur est supprimé'
+                    ]
+                }
+            ]
+        }
+    ];
+
+    // ═══════════════════════════════════════════════════
+    // RENDERING
+    // ═══════════════════════════════════════════════════
+    function renderCard(card) {
+        const tmap = {commands:'⚡', tutorial:'📋', theory:'📖', config:'⚙️'};
+        const tico = tmap[card.type] || '⚡';
+        let body = '';
+
+        if (card.body) body += card.body;
+
+        if (card.steps) {
+            body += '<div class="steps">';
+            card.steps.forEach((s, i) => {
+                body += `<div class="step">
+        <div class="sn">${i+1}</div>
+        <div class="si">
+          ${s.title ? `<div class="sl">${s.title.replace(/\n/g,'<br>')}</div>` : ''}
+          ${cmdBlock(s.cmd)}
+        </div>
+      </div>`;
+            });
+            body += '</div>';
+        }
+
+        if (card.fileblocks) {
+            card.fileblocks.forEach(fb => { body += fileBlock(fb.name, fb.content); });
+        }
+        if (card.body2) body += card.body2;
+
+        if (card.commands) {
+            body += '<div class="cmdlist">';
+            card.commands.forEach(c => body += cmdBlock(c.cmd, c.label));
+            body += '</div>';
+        }
+
+        const allNotes = [];
+        if (card.note) allNotes.push({t: card.note, c:''});
+        if (card.notes) card.notes.forEach(n => allNotes.push({t:'💡 '+n, c:''}));
+        if (card.warn) allNotes.push({t: card.warn, c:'d'});
+        allNotes.forEach(n => body += `<div class="note ${n.c}">${n.t}</div>`);
+
+        return `<div class="card" data-id="${card.id}" data-type="${card.type}" id="${card.id}">
+    <div class="ch">
+      <span class="tb">${tico}</span>
+      <span class="ct">${card.title}</span>
+      <span class="cv">⌄</span>
+    </div>
+    <div class="cb">${body}</div>
+  </div>`;
+    }
+
+    function renderSection(svc) {
+        return `<div class="ss" id="ss-${svc.id}" data-svc="${svc.id}">
+    <div class="ss-hd">
+      <span class="ss-ico">${svc.icon}</span>
+      <div>
+        <div class="ss-name" style="color:${svc.color}">${svc.name}</div>
+        <div class="ss-sub">${svc.subtitle}</div>
+      </div>
+    </div>
+    ${svc.cards.map(renderCard).join('')}
+  </div>`;
+    }
+
+    function renderNav() {
+        const ico = {commands:'⚡', tutorial:'📋', theory:'📖', config:'⚙️'};
+        // Short label: strip long parentheticals + dash suffixes, cap at 30 chars
+        function navLabel(title) {
+            let s = title
+                .replace(/\s*\(.*?\)/g, '')      // remove (…)
+                .replace(/\s*—.*$/, '')           // remove — suffix
+                .replace(/\s*:.*$/, '')           // remove : suffix
+                .trim();
+            return s.length > 28 ? s.slice(0, 27) + '…' : s;
+        }
+        document.getElementById('nav').innerHTML = SERVICES.map(svc => `
+    <div class="ng">
+      <span style="display:inline-block;width:3px;height:11px;border-radius:2px;background:${svc.color}"></span>
+      ${svc.icon} ${svc.name}
+    </div>
+    ${svc.cards.map(c => `<a class="ni" data-cid="${c.id}" data-color="${svc.color}" href="#" title="${c.title}">
+      <span class="dot" style="background:${svc.color};flex-shrink:0"></span>
+      <span class="ni-lbl">${ico[c.type]||''} ${navLabel(c.title)}</span>
+    </a>`).join('')}
+  `).join('');
+    }
+
+    // ═══════════════════════════════════════════════════
+    // SEARCH
+    // ═══════════════════════════════════════════════════
+    let fuse, sidx = [];
+
+    function buildIdx() {
+        sidx = [];
+        SERVICES.forEach(svc => {
+            svc.cards.forEach(card => {
+                let text = card.title + ' ' + svc.name + ' ' + (card.type||'');
+                let cmds = [];
+                const tmp = document.createElement('div');
+                if (card.body) { tmp.innerHTML = card.body; text += ' ' + tmp.textContent; }
+                if (card.body2) { tmp.innerHTML = card.body2; text += ' ' + tmp.textContent; }
+                if (card.steps) card.steps.forEach(s => { text += ' ' + (s.title||''); cmds.push(s.cmd); });
+                if (card.commands) card.commands.forEach(c => { text += ' ' + (c.label||''); cmds.push(c.cmd); });
+                if (card.fileblocks) card.fileblocks.forEach(fb => { cmds.push(fb.content); text += ' ' + fb.name; });
+                if (card.note) text += ' ' + card.note;
+                if (card.notes) text += ' ' + card.notes.join(' ');
+                sidx.push({ id:card.id, sn:svc.name, sc:svc.color, title:card.title, type:card.type, text, cs:cmds.join('\n'), cmds });
+            });
+        });
+        if (typeof Fuse !== 'undefined') {
+            fuse = new Fuse(sidx, {
+                keys:[{name:'title',weight:3},{name:'cs',weight:4},{name:'sn',weight:1},{name:'text',weight:2}],
+                threshold:0.35, includeMatches:true, minMatchCharLength:2, ignoreLocation:true
+            });
+        }
+    }
+
+    function doSearch(q) {
+        const sp = document.getElementById('SP');
+        const sec = document.getElementById('sections');
+        const cnt = document.getElementById('SCNT');
+        const cl = document.getElementById('SCL');
+
+        if (!q || q.length < 2) {
+            sp.className = ''; sp.innerHTML = '';
+            sec.style.display = 'block';
+            cnt.textContent = ''; cl.style.display = 'none';
+            return;
+        }
+        cl.style.display = 'block';
+        sec.style.display = 'none';
+
+        const results = fuse ? fuse.search(q)
+            : sidx.filter(i => (i.text+' '+i.cs).toLowerCase().includes(q.toLowerCase())).map(i=>({item:i}));
+
+        cnt.textContent = `${results.length} résultat${results.length!==1?'s':''}`;
+        const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`, 'gi');
+        const tlbl = {commands:'⚡ Commandes', tutorial:'📋 Tutoriel', theory:'📖 Théorie', config:'⚙️ Config'};
+
+        let html = '';
+        if (results.length === 0) {
+            html = '<div class="no-results">Aucun résultat — essayez un autre terme</div>';
+        } else {
+            html = `<div style="font-size:12px;color:var(--text3);margin-bottom:10px">${results.length} résultat${results.length!==1?'s':''} pour "<strong style="color:var(--text)">${esc(q)}</strong>"</div>`;
+            results.forEach(({item:r}) => {
+                const matchCmd = r.cmds.find(c => c.toLowerCase().includes(q.toLowerCase()));
+                const preview = matchCmd ? matchCmd.substring(0, 180) : r.text.substring(0, 140);
+                const hi = esc(preview).replace(re, '<mark>$1</mark>');
+                html += `<div class="sh" data-cid="${r.id}">
+        <div style="display:flex;align-items:center;gap:7px;margin-bottom:3px">
+          <span style="width:7px;height:7px;border-radius:50%;background:${r.sc};display:inline-block;flex-shrink:0"></span>
+          <div class="sh-title">${r.title}</div>
+        </div>
+        <div class="sh-meta">${r.sn} · ${tlbl[r.type]||r.type}</div>
+        <div class="sh-cmd">${hi}</div>
+      </div>`;
+            });
+        }
+        sp.innerHTML = html;
+        sp.className = 'vis';
+
+        sp.querySelectorAll('.sh').forEach(hit => {
+            hit.addEventListener('click', () => {
+                document.getElementById('SI').value = '';
+                doSearch('');
+                setTimeout(() => goToCard(hit.dataset.cid), 80);
+            });
+        });
+    }
+
+    function goToCard(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.scrollIntoView({behavior:'smooth', block:'start'});
+        el.classList.add('op');
+        document.querySelectorAll('.ni').forEach(n => {
+            const active = n.dataset.cid === id;
+            n.classList.toggle('active', active);
+            n.style.borderLeftColor = active ? (n.dataset.color||'transparent') : 'transparent';
+        });
+    }
+
+    // ═══════════════════════════════════════════════════
+    // FILTERS
+    // ═══════════════════════════════════════════════════
+    function applyFilter(f) {
+        document.querySelectorAll('.fb').forEach(b => b.classList.toggle('on', b.dataset.f === f));
+        document.querySelectorAll('.card').forEach(c => c.classList.toggle('hf', f !== 'all' && c.dataset.type !== f));
+        document.querySelectorAll('.ss').forEach(s => {
+            s.classList.toggle('h', [...s.querySelectorAll('.card')].every(c => c.classList.contains('hf')));
+        });
+    }
+
+    // ═══════════════════════════════════════════════════
+    // COPY (cmd blocks + file blocks)
+    // ═══════════════════════════════════════════════════
+    function doCopy(btn, text) {
+        const done = () => { btn.textContent='✓ Copié'; btn.classList.add('cp'); setTimeout(()=>{btn.textContent='Copier';btn.classList.remove('cp');},2000); };
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(done).catch(()=>fallback(text,done));
+        else fallback(text,done);
+    }
+    function fallback(t, cb) {
+        const el=document.createElement('textarea'); el.value=t;
+        document.body.appendChild(el); el.select(); document.execCommand('copy');
+        document.body.removeChild(el); cb();
+    }
+
+    // ═══════════════════════════════════════════════════
+    // INIT
+    // ═══════════════════════════════════════════════════
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('sections').innerHTML = SERVICES.map(renderSection).join('');
+        renderNav();
+        buildIdx();
+
+        // Event delegation for card toggle and copy buttons
+        document.getElementById('sections').addEventListener('click', e => {
+            // Card header toggle
+            const hdr = e.target.closest('.ch');
+            if (hdr && !e.target.closest('.cpb') && !e.target.closest('.file-cpb')) {
+                hdr.closest('.card').classList.toggle('op');
+            }
+            // cmd copy button
+            const cpb = e.target.closest('.cpb');
+            if (cpb) {
+                const txt = cpb.closest('.cmdb').querySelector('.cmdt').textContent.trim();
+                doCopy(cpb, txt);
+            }
+            // file copy button
+            const fcpb = e.target.closest('.file-cpb');
+            if (fcpb) {
+                const txt = fcpb.closest('.file-body').querySelector('code').textContent.trim();
+                doCopy(fcpb, txt);
+            }
+        });
+
+        // Nav click
+        document.getElementById('nav').addEventListener('click', e => {
+            const ni = e.target.closest('.ni');
+            if (!ni) return;
+            e.preventDefault();
+            goToCard(ni.dataset.cid);
+        });
+
+        // Sidebar toggle
+        document.getElementById('TSB').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('collapsed'));
+
+        // Filter tabs
+        document.querySelectorAll('.fb').forEach(b => b.addEventListener('click', () => applyFilter(b.dataset.f)));
+
+        // Quick ref toggle
+        const qrb = document.getElementById('QRB');
+        qrb.addEventListener('click', () => {
+            const on = qrb.classList.toggle('on');
+            document.body.classList.toggle('qr', on);
+            qrb.textContent = on ? '📋 Mode Normal' : '⚡ Réf. Rapide';
+            if (on) document.querySelectorAll('.card[data-type="commands"]').forEach(c => c.classList.add('op'));
+        });
+
+        // Search input
+        const si = document.getElementById('SI');
+        si.addEventListener('input', () => doSearch(si.value.trim()));
+        document.getElementById('SCL').addEventListener('click', () => { si.value=''; doSearch(''); si.focus(); });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', e => {
+            if ((e.ctrlKey||e.metaKey) && e.key==='k') { e.preventDefault(); si.focus(); si.select(); }
+            if (e.key==='Escape') { si.value=''; doSearch(''); si.blur(); }
+        });
+
+        // ── SETTINGS TABS ──────────────────────────────
+        const tabNav = document.getElementById('TAB-NAV');
+        const tabSet = document.getElementById('TAB-SET');
+        const navWrap = document.getElementById('nav-wrap');
+        const settingsPanel = document.getElementById('settings-panel');
+
+        function switchTab(t) {
+            const isSet = t === 'settings';
+            tabNav.classList.toggle('on', !isSet);
+            tabSet.classList.toggle('on', isSet);
+            navWrap.classList.toggle('hide', isSet);
+            settingsPanel.classList.toggle('vis', isSet);
+            if (isSet) document.getElementById('SET-USERNAME').focus();
+        }
+        tabNav.addEventListener('click', () => switchTab('nav'));
+        tabSet.addEventListener('click', () => switchTab('settings'));
+
+        // ── USERNAME REPLACEMENT ───────────────────────
+        const USERNAME_PLACEHOLDER = 'USERNAME';
+        const LS_KEY = 'ostack_username';
+
+        function applyUsername(val) {
+            const display = val.trim() || USERNAME_PLACEHOLDER;
+            // Replace in all cmd text, file code, step cmds, search hits
+            document.querySelectorAll('.cmdt, .file-body code, .sh-cmd').forEach(el => {
+                // Store original if not already stored
+                if (!el.dataset.orig) el.dataset.orig = el.textContent;
+                el.textContent = el.dataset.orig.replaceAll(USERNAME_PLACEHOLDER, display);
+            });
+            // Update preview
+            const prev = document.getElementById('SET-PREVIEW');
+            prev.textContent = val.trim() ? `✓ USERNAME → ${val.trim()}` : '';
+        }
+
+        function initUsername() {
+            const saved = localStorage.getItem(LS_KEY) || '';
+            const input = document.getElementById('SET-USERNAME');
+            input.value = saved;
+            if (saved) applyUsername(saved);
+
+            input.addEventListener('input', () => {
+                const v = input.value.trim();
+                if (v) localStorage.setItem(LS_KEY, v);
+                else localStorage.removeItem(LS_KEY);
+                applyUsername(v);
+            });
+        }
+        initUsername();
+
+        // Scroll spy
+        const obs = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const id = entry.target.id;
+                    document.querySelectorAll('.ni').forEach(n => {
+                        const active = n.dataset.cid === id;
+                        n.classList.toggle('active', active);
+                        n.style.borderLeftColor = active ? (n.dataset.color||'transparent') : 'transparent';
+                    });
+                }
+            });
+        }, {threshold:0.3});
+        document.querySelectorAll('.card[id]').forEach(c => obs.observe(c));
+    });
+</script>
+</body>
+</html>
