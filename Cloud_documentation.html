@@ -58,6 +58,28 @@
         .ni.active{color:var(--text);background:rgba(255,255,255,.04)}
         .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
 
+        /* FAVORITES */
+        .fav-btn{background:none;border:none;cursor:pointer;font-size:13px;padding:1px 3px;margin-left:2px;flex-shrink:0;opacity:.2;transition:opacity .15s,transform .15s;line-height:1;color:var(--warn)}
+        .fav-btn:hover{opacity:.65;transform:scale(1.2)}
+        .fav-btn.on{opacity:1;transform:scale(1.1)}
+        #favs-wrap{flex-shrink:0;border-bottom:1px solid var(--border);overflow:hidden}
+        #favs-wrap.empty{display:none}
+        .favs-head{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 5px;cursor:pointer;user-select:none;transition:background .12s}
+        .favs-head:hover{background:rgba(255,255,255,.02)}
+        .favs-head-lbl{font-size:8.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--text3);display:flex;align-items:center;gap:5px}
+        .favs-count{background:rgba(251,191,36,.15);color:var(--warn);font-size:8px;font-weight:800;border-radius:8px;padding:1px 6px;letter-spacing:0;line-height:1.6}
+        .favs-toggle{font-size:9px;color:var(--text3);transition:transform .18s;line-height:1}
+        .favs-toggle.closed{transform:rotate(-90deg)}
+        #favs-list{padding:1px 0 5px;display:flex;flex-direction:column;gap:1px}
+        #favs-list.closed{display:none}
+        .fav-item{display:flex;align-items:center;gap:6px;padding:4px 9px 4px 12px;cursor:pointer;font-size:10.5px;color:var(--text3);border-left:2px solid transparent;transition:all .12s;user-select:none;min-width:0}
+        .fav-item:hover{color:var(--text2);background:rgba(255,255,255,.03)}
+        .fav-item-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+        .fav-item-lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;font-size:10px;line-height:1.3}
+        .fav-item-rm{background:none;border:none;color:var(--text3);cursor:pointer;font-size:9px;padding:1px 3px;opacity:0;transition:opacity .12s;flex-shrink:0;line-height:1}
+        .fav-item:hover .fav-item-rm{opacity:.45}
+        .fav-item-rm:hover{opacity:1!important;color:var(--danger)}
+
         /* MAIN */
         #main{flex:1;display:flex;flex-direction:column;overflow:hidden}
         #topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:8px 18px;display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap}
@@ -121,14 +143,13 @@
         .cmdb{background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:9px 11px;position:relative;margin:3px 0}
         .cmdl{font-size:10.5px;color:var(--text3);margin-bottom:4px}
         .cmdt{font-family:'Cascadia Code','Fira Code','Courier New',monospace;font-size:12px;color:#a5d6ff;line-height:1.55;white-space:pre-wrap;word-break:break-all;padding-right:52px}
-        /* copy button always visible at low opacity */
         .cpb{position:absolute;top:7px;right:7px;background:var(--bg3);border:1px solid var(--border);color:var(--text3);padding:2px 8px;border-radius:4px;font-size:10px;font-family:inherit;cursor:pointer;opacity:.35;transition:opacity .14s,color .12s,border-color .12s;white-space:nowrap}
         .cmdb:hover .cpb{opacity:1}
         .cpb:hover{color:var(--text);border-color:var(--border2)}
         .cpb.cp{color:var(--success)!important;border-color:var(--success)!important;opacity:1!important}
         .cmdlist{padding:9px 0 0;display:flex;flex-direction:column;gap:5px}
 
-        /* PROMPT BLOCKS (certbot dialog) */
+        /* PROMPT BLOCKS */
         .prompt-block{background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:10px 12px;margin:5px 0;font-family:'Cascadia Code','Fira Code','Courier New',monospace;font-size:11.5px;line-height:1.7}
         .pq{color:var(--text2)}
         .pa{color:#86efac;font-weight:700}
@@ -193,6 +214,16 @@
                 </div>
                 <div id="SCNT"></div>
             </div>
+
+            <!-- FAVORITES PANEL -->
+            <div id="favs-wrap" class="empty">
+                <div class="favs-head" id="favs-head">
+                    <span class="favs-head-lbl">⭐ Favoris <span class="favs-count" id="favs-count">0</span></span>
+                    <span class="favs-toggle" id="favs-toggle">▾</span>
+                </div>
+                <div id="favs-list"></div>
+            </div>
+
             <div id="nav"></div>
         </div>
         <div id="settings-panel">
@@ -1064,6 +1095,7 @@ services:
     <div class="ch">
       <span class="tb">${tico}</span>
       <span class="ct">${card.title}</span>
+      <button class="fav-btn" data-fid="${card.id}" title="Ajouter aux favoris">☆</button>
       <span class="cv">⌄</span>
     </div>
     <div class="cb">${body}</div>
@@ -1085,12 +1117,11 @@ services:
 
     function renderNav() {
         const ico = {commands:'⚡', tutorial:'📋', theory:'📖', config:'⚙️'};
-        // Short label: strip long parentheticals + dash suffixes, cap at 30 chars
         function navLabel(title) {
             let s = title
-                .replace(/\s*\(.*?\)/g, '')      // remove (…)
-                .replace(/\s*—.*$/, '')           // remove — suffix
-                .replace(/\s*:.*$/, '')           // remove : suffix
+                .replace(/\s*\(.*?\)/g, '')
+                .replace(/\s*—.*$/, '')
+                .replace(/\s*:.*$/, '')
                 .trim();
             return s.length > 28 ? s.slice(0, 27) + '…' : s;
         }
@@ -1236,6 +1267,8 @@ services:
 
         // Event delegation for card toggle and copy buttons
         document.getElementById('sections').addEventListener('click', e => {
+            // Fav button — capture phase handles it, skip here
+            if (e.target.closest('.fav-btn')) return;
             // Card header toggle
             const hdr = e.target.closest('.ch');
             if (hdr && !e.target.closest('.cpb') && !e.target.closest('.file-cpb')) {
@@ -1312,13 +1345,10 @@ services:
 
         function applyUsername(val) {
             const display = val.trim() || USERNAME_PLACEHOLDER;
-            // Replace in all cmd text, file code, step cmds, search hits
             document.querySelectorAll('.cmdt, .file-body code, .sh-cmd').forEach(el => {
-                // Store original if not already stored
                 if (!el.dataset.orig) el.dataset.orig = el.textContent;
                 el.textContent = el.dataset.orig.replaceAll(USERNAME_PLACEHOLDER, display);
             });
-            // Update preview
             const prev = document.getElementById('SET-PREVIEW');
             prev.textContent = val.trim() ? `✓ USERNAME → ${val.trim()}` : '';
         }
@@ -1337,6 +1367,104 @@ services:
             });
         }
         initUsername();
+
+        // ── FAVORITES ──────────────────────────────────
+        const FAV_KEY = 'ostack_favs';
+
+        function getFavs() {
+            try { return JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); }
+            catch { return []; }
+        }
+        function saveFavs(arr) { localStorage.setItem(FAV_KEY, JSON.stringify(arr)); }
+
+        function buildFavMeta() {
+            const map = {};
+            SERVICES.forEach(svc => svc.cards.forEach(c => {
+                map[c.id] = { title: c.title, color: svc.color, svc: svc.name };
+            }));
+            return map;
+        }
+
+        function navLabel30(title) {
+            return title
+                .replace(/\s*\(.*?\)/g, '')
+                .replace(/\s*—.*$/, '')
+                .replace(/\s*:.*$/, '')
+                .trim()
+                .slice(0, 30);
+        }
+
+        function renderFavs() {
+            const favs = getFavs();
+            const wrap  = document.getElementById('favs-wrap');
+            const list  = document.getElementById('favs-list');
+            const cnt   = document.getElementById('favs-count');
+
+            wrap.classList.toggle('empty', favs.length === 0);
+            cnt.textContent = favs.length;
+
+            // Sync ⭐ button states on all cards
+            document.querySelectorAll('.fav-btn').forEach(btn => {
+                const on = favs.includes(btn.dataset.fid);
+                btn.classList.toggle('on', on);
+                btn.textContent = on ? '★' : '☆';
+                btn.title = on ? 'Retirer des favoris' : 'Ajouter aux favoris';
+            });
+
+            if (favs.length === 0) { list.innerHTML = ''; return; }
+
+            const meta = buildFavMeta();
+            list.innerHTML = favs.map(id => {
+                const m = meta[id] || { title: id, color: '#8ba3c0', svc: '' };
+                return `<div class="fav-item" data-cid="${id}">
+                    <span class="fav-item-dot" style="background:${m.color}"></span>
+                    <span class="fav-item-lbl" title="${m.title}">${navLabel30(m.title)}</span>
+                    <button class="fav-item-rm" data-fid="${id}" title="Retirer">✕</button>
+                </div>`;
+            }).join('');
+
+            // Fav item → scroll to card
+            list.querySelectorAll('.fav-item').forEach(item => {
+                item.addEventListener('click', e => {
+                    if (e.target.closest('.fav-item-rm')) return;
+                    goToCard(item.dataset.cid);
+                });
+            });
+
+            // Remove button
+            list.querySelectorAll('.fav-item-rm').forEach(btn => {
+                btn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    const arr = getFavs().filter(x => x !== btn.dataset.fid);
+                    saveFavs(arr);
+                    renderFavs();
+                });
+            });
+        }
+
+        function toggleFav(id) {
+            let arr = getFavs();
+            if (arr.includes(id)) arr = arr.filter(x => x !== id);
+            else arr.push(id);
+            saveFavs(arr);
+            renderFavs();
+        }
+
+        // Collapse/expand favs panel
+        document.getElementById('favs-head').addEventListener('click', () => {
+            document.getElementById('favs-list').classList.toggle('closed');
+            document.getElementById('favs-toggle').classList.toggle('closed');
+        });
+
+        // Fav button clicks — use capture phase so it fires before card toggle
+        document.getElementById('sections').addEventListener('click', e => {
+            const fb = e.target.closest('.fav-btn');
+            if (!fb) return;
+            e.stopPropagation();
+            toggleFav(fb.dataset.fid);
+        }, true);
+
+        renderFavs();
 
         // Scroll spy
         const obs = new IntersectionObserver(entries => {
