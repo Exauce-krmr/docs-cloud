@@ -50,6 +50,12 @@
         #SCL{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:var(--bg3);border:1px solid var(--border);color:var(--text3);cursor:pointer;font-size:10px;line-height:1;display:none;padding:2px 5px;border-radius:4px;transition:color .12s}
         #SCL:hover{color:var(--text);border-color:var(--border2)}
         #SCNT{font-size:10px;color:var(--text3);margin-top:3px;text-align:right;min-height:13px}
+        #FAV-SI{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text);font:inherit;font-size:12px;padding:7px 30px 7px 27px;outline:none;transition:border-color .15s}
+        #FAV-SI:focus{border-color:var(--border2)}
+        #FAV-SI::placeholder{color:var(--text3)}
+        #FAV-SCL{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:var(--bg3);border:1px solid var(--border);color:var(--text3);cursor:pointer;font-size:10px;line-height:1;display:none;padding:2px 5px;border-radius:4px;transition:color .12s}
+        #FAV-SCL:hover{color:var(--text);border-color:var(--border2)}
+        #FAV-SCNT{font-size:10px;color:var(--text3);margin-top:3px;text-align:right;min-height:13px}
         #nav{flex:1;overflow-y:auto;padding:6px 0 16px}
         .ng{font-size:8.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--text3);padding:9px 10px 3px 10px;display:flex;align-items:center;gap:6px}
         .ni{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 14px;cursor:pointer;font-size:10.5px;color:var(--text3);border-left:2px solid transparent;transition:all .12s;text-decoration:none;user-select:none;line-height:1.35;min-width:0}
@@ -212,8 +218,13 @@
             </div>
         </div>
         <div id="fav-sidebar" style="display:none;flex-direction:column;flex:1;overflow:hidden">
-            <div style="padding:9px 11px;border-bottom:1px solid var(--border);flex-shrink:0;font-size:9.5px;color:var(--text3)">
-                Clique sur ★ pour retirer un favori
+            <div class="search-box">
+                <div class="sw">
+                    <span class="s-ico">🔍</span>
+                    <input id="FAV-SI" type="text" placeholder="Chercher dans les favoris…" autocomplete="off" spellcheck="false">
+                    <button id="FAV-SCL">✕</button>
+                </div>
+                <div id="FAV-SCNT"></div>
             </div>
             <div id="fav-sidebar-list" style="flex:1;overflow-y:auto;padding:4px 0 16px"></div>
         </div>
@@ -1553,10 +1564,15 @@ CMD ["apache2-foreground"]`}
             }
             g.style.display = allHidden ? 'none' : '';
         });
-        // Rafraîchir fav-page si elle est visible (les cartes filtrées doivent changer aussi)
+        // Rafraîchir fav-page si elle est visible
         const fp = document.getElementById('fav-page');
-        if (fp && fp.style.display === 'flex') {
-            if (typeof renderFavPage === 'function') renderFavPage();
+        if (fp && fp.style.display === 'flex' && typeof window.renderFavPage === 'function') {
+            window.renderFavPage();
+        }
+        // Rafraîchir la sidebar favoris si elle est visible
+        const fs = document.getElementById('fav-sidebar');
+        if (fs && fs.style.display === 'flex' && typeof window.renderFavSidebar === 'function') {
+            window.renderFavSidebar();
         }
     }
 
@@ -1672,12 +1688,39 @@ CMD ["apache2-foreground"]`}
             contentEl2.style.display    = (t === 'fav')      ? 'none' : '';
             favPage.style.display       = (t === 'fav')      ? 'flex' : 'none';
             favPage.style.flexDirection = 'column';
+            // Réinitialiser la recherche fav quand on quitte l'onglet
+            if (t !== 'fav') {
+                const favSi = document.getElementById('FAV-SI');
+                const favScl = document.getElementById('FAV-SCL');
+                const favScnt = document.getElementById('FAV-SCNT');
+                if (favSi) { favSi.value = ''; favSi.style.borderColor = ''; }
+                if (favScl) favScl.style.display = 'none';
+                if (favScnt) favScnt.textContent = '';
+            }
             if (t === 'fav') { renderFavPage(); renderFavSidebar(); }
             if (t === 'settings') document.getElementById('SET-USERNAME').focus();
         };
         tabNav.addEventListener('click', () => switchTab('nav'));
         tabFav.addEventListener('click', () => switchTab('fav'));
         tabSet.addEventListener('click', () => switchTab('settings'));
+
+        // ── RECHERCHE FAVORIS SIDEBAR ──────────────────
+        const favSi  = document.getElementById('FAV-SI');
+        const favScl = document.getElementById('FAV-SCL');
+        favSi.addEventListener('input', () => {
+            favScl.style.display = favSi.value ? 'block' : 'none';
+            renderFavSidebar();
+            renderFavPage();
+        });
+        favSi.addEventListener('focus', () => { favSi.style.borderColor = 'var(--border2)'; });
+        favSi.addEventListener('blur',  () => { favSi.style.borderColor = ''; });
+        favScl.addEventListener('click', () => {
+            favSi.value = '';
+            favScl.style.display = 'none';
+            favSi.focus();
+            renderFavSidebar();
+            renderFavPage();
+        });
 
         // ── USERNAME REPLACEMENT ───────────────────────
         const USERNAME_PLACEHOLDER = 'USERNAME';
@@ -1737,26 +1780,55 @@ CMD ["apache2-foreground"]`}
         function renderFavSidebar() {
             const favs = getFavs();
             const list = document.getElementById('fav-sidebar-list');
+            const scnt = document.getElementById('FAV-SCNT');
             if (!list) return;
+
+            // Filtre actif
+            const activeFb = document.querySelector('.fb[data-f].on');
+            const activeF  = activeFb ? activeFb.dataset.f : 'all';
+
+            const ico = {commands:'⚡', tutorial:'📋', theory:'📖', config:'⚙️'};
+            const cardMap = {};
+            SERVICES.forEach(svc => svc.cards.forEach(c => {
+                cardMap[c.id] = { title: c.title, color: svc.color, type: c.type };
+            }));
+
+            // Filtre par type
+            let visibleFavs = activeF === 'all'
+                ? favs
+                : favs.filter(id => cardMap[id] && cardMap[id].type === activeF);
+
+            // Filtre par recherche texte (sur le titre complet)
+            const searchQ = (document.getElementById('FAV-SI')?.value || '').trim().toLowerCase();
+            if (searchQ) {
+                visibleFavs = visibleFavs.filter(id => cardMap[id] && cardMap[id].title.toLowerCase().includes(searchQ));
+            }
+
+            // Compteur — affiché seulement quand un filtre ou une recherche est actif
+            if (scnt) {
+                scnt.textContent = (searchQ || activeF !== 'all')
+                    ? `${visibleFavs.length} favori${visibleFavs.length !== 1 ? 's' : ''}`
+                    : '';
+            }
+
             if (favs.length === 0) {
                 list.innerHTML = '<div style="padding:20px 12px;font-size:11px;color:var(--text3);text-align:center">Aucun favori.<br>Clique sur ☆ sur une carte.</div>';
                 return;
             }
-            const cardMap = {};
-            SERVICES.forEach(svc => svc.cards.forEach(c => {
-                cardMap[c.id] = { title: c.title, color: svc.color, icon: svc.icon };
-            }));
-            const ico = {commands:'⚡', tutorial:'📋', theory:'📖', config:'⚙️'};
-            const cardData = {};
-            SERVICES.forEach(svc => svc.cards.forEach(c => { cardData[c.id] = c.type; }));
+            if (visibleFavs.length === 0) {
+                const msg = searchQ
+                    ? `Aucun favori pour <strong style="color:var(--text2)">"${searchQ}"</strong>.`
+                    : `Aucun favori de type<br><strong style="color:var(--text2)">${activeFb ? activeFb.textContent.trim() : ''}</strong>.`;
+                list.innerHTML = `<div style="padding:20px 12px;font-size:11px;color:var(--text3);text-align:center">${msg}</div>`;
+                return;
+            }
 
-            list.innerHTML = favs.map(id => {
-                const m = cardMap[id] || { title: id, color: '#8ba3c0', icon: '' };
-                const t = cardData[id] || '';
+            list.innerHTML = visibleFavs.map(id => {
+                const m = cardMap[id] || { title: id, color: '#8ba3c0', type: '' };
                 const label = m.title.replace(/\s*—.*$/, '').replace(/\s*:.*$/, '').trim().slice(0, 28);
-                return `<div class="ni" data-cid="${id}" data-color="${m.color}" style="padding:5px 10px 5px 12px;display:flex;align-items:center;gap:6px;cursor:pointer">
+                return `<div class="ni" data-cid="${id}" data-color="${m.color}" style="padding:5px 10px 5px 14px">
                     <span style="width:6px;height:6px;border-radius:50%;background:${m.color};flex-shrink:0"></span>
-                    <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px">${ico[t]||''} ${label}</span>
+                    <span class="ni-lbl">${ico[m.type]||''} ${label}</span>
                     <button class="fav-sb-rm" data-fid="${id}" title="Retirer" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:13px;opacity:0;padding:0 2px;line-height:1;flex-shrink:0">✕</button>
                 </div>`;
             }).join('');
@@ -1767,11 +1839,14 @@ CMD ["apache2-foreground"]`}
                 item.addEventListener('mouseleave', () => { const rm = item.querySelector('.fav-sb-rm'); if(rm) rm.style.opacity='0'; });
                 item.addEventListener('click', e => {
                     if (e.target.closest('.fav-sb-rm')) return;
-                    // Scroller jusqu'à la carte dans fav-page (pas changer d'onglet)
                     const target = document.querySelector(`#fav-page-cards .card[data-id="${item.dataset.cid}"]`);
                     if (target) {
+                        favNavLocked = true;
+                        clearTimeout(window._favNavLockTimer);
+                        window._favNavLockTimer = setTimeout(() => { favNavLocked = false; }, 600);
                         target.scrollIntoView({ behavior: 'smooth', block: 'start' });
                         target.classList.add('op');
+                        setActiveFavNav(item.dataset.cid);
                     }
                 });
             });
@@ -1784,6 +1859,7 @@ CMD ["apache2-foreground"]`}
                 });
             });
         }
+        window.renderFavSidebar = renderFavSidebar;
 
         function renderFavs() {
             const favs = getFavs();
@@ -1808,7 +1884,7 @@ CMD ["apache2-foreground"]`}
             saveFavs(arr);
             renderFavs();
             // Rafraîchir la page favoris si elle est ouverte
-            if (favPage.style.display !== 'none' && favPage.style.display !== '') renderFavPage();
+            if (favPage.style.display === 'flex' && typeof window.renderFavPage === 'function') window.renderFavPage();
         }
 
         function renderFavPage() {
@@ -1833,15 +1909,19 @@ CMD ["apache2-foreground"]`}
             });
 
             const uname = (localStorage.getItem('ostack_username') || '').trim();
-            // Filtre actif (pour ne pas afficher les mauvais types dans fav-page)
+            // Filtre actif
             const activeFb = document.querySelector('.fb[data-f].on');
             const activeF  = activeFb ? activeFb.dataset.f : 'all';
+            // Recherche texte depuis la sidebar fav
+            const searchQ = (document.getElementById('FAV-SI')?.value || '').trim().toLowerCase();
 
             let html = '';
             Object.values(byService).forEach(({ svc, cards }) => {
-                // Ne garder que les cartes du bon type si filtre actif
-                const filtered = activeF === 'all' ? cards : cards.filter(c => c.type === activeF);
-                if (filtered.length === 0) return; // section entièrement filtrée → on l'ignore
+                // Filtre par type
+                let filtered = activeF === 'all' ? cards : cards.filter(c => c.type === activeF);
+                // Filtre par recherche texte
+                if (searchQ) filtered = filtered.filter(c => c.title.toLowerCase().includes(searchQ));
+                if (filtered.length === 0) return;
                 html += `<div style="margin-bottom:28px">
                     <div style="font-size:13px;font-weight:900;color:${svc.color};margin-bottom:10px;display:flex;align-items:center;gap:7px">
                         <span>${svc.icon}</span><span>${svc.name}</span>
@@ -1863,7 +1943,10 @@ CMD ["apache2-foreground"]`}
                 btn.textContent = '★';
                 btn.title = 'Retirer des favoris';
             });
+            // Scroll spy — re-observer les nouvelles cartes
+            observeFavCards();
         }
+        window.renderFavPage = renderFavPage; // exposé pour applyFilter (hors DOMContentLoaded scope)
 
         // Listener unique sur le container fav-page — pas recréé à chaque renderFavPage
         document.getElementById('fav-page-cards').addEventListener('click', e => {
@@ -1920,6 +2003,7 @@ CMD ["apache2-foreground"]`}
 
         renderFavs();
         restoreOpenCards();
+        applyFilter('all'); // initialise l'état .on des boutons et les nav items
 
         // Scroll spy — observe par rapport à #content (le vrai conteneur scrollable)
         // navLocked est au niveau global pour être accessible depuis goToCard
@@ -1937,6 +2021,37 @@ CMD ["apache2-foreground"]`}
             threshold: 0
         });
         document.querySelectorAll('.card[id]').forEach(c => obs.observe(c));
+
+        // ── SCROLL SPY FAV-PAGE ────────────────────────
+        // favNavLocked est utilisé aussi par renderFavSidebar (clic item → scroll)
+        let favNavLocked = false;
+
+        function setActiveFavNav(id) {
+            document.querySelectorAll('#fav-sidebar-list .ni').forEach(n => {
+                const active = n.dataset.cid === id;
+                n.classList.toggle('active', active);
+                n.style.borderLeftColor = active ? (n.dataset.color || 'transparent') : 'transparent';
+                if (active) n.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            });
+        }
+
+        const favPageEl = document.getElementById('fav-page');
+        const favPageObs = new IntersectionObserver(entries => {
+            if (favNavLocked) return;
+            const visible = entries
+                .filter(e => e.isIntersecting)
+                .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+            if (visible.length > 0) setActiveFavNav(visible[0].target.dataset.id);
+        }, {
+            root: favPageEl,
+            rootMargin: '0px 0px -70% 0px',
+            threshold: 0
+        });
+
+        function observeFavCards() {
+            favPageObs.disconnect();
+            document.querySelectorAll('#fav-page-cards .card[data-id]').forEach(c => favPageObs.observe(c));
+        }
     });
 </script>
 </body>
