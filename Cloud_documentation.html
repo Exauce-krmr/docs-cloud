@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>☁ OpenStack Ref — Examen M346</title>
-    <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.4.0/dist/fuse.min.js"></script>
     <style>
         :root {
             --bg:#080d18;--bg2:#0d1526;--bg3:#162035;--border:#1d2e47;--border2:#2a4266;
@@ -18,7 +18,7 @@
 
         /* SIDEBAR */
         #sidebar{width:252px;min-width:252px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;transition:width .22s,min-width .22s}
-        #sidebar.collapsed{width:0;min-width:0}
+        #sidebar.collapsed{width:0;min-width:0;visibility:hidden}
         .sb-head{padding:14px 13px 11px;border-bottom:1px solid var(--border);flex-shrink:0}
         .logo{font-size:15px;font-weight:900;color:var(--text);letter-spacing:-.4px}
         .logo span{color:#60a5fa}
@@ -58,27 +58,10 @@
         .ni.active{color:var(--text);background:rgba(255,255,255,.04)}
         .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
 
-        /* FAVORITES */
-        .fav-btn{background:none;border:none;cursor:pointer;font-size:24px;margin-left:2px;flex-shrink:0;opacity:0.2;transition:opacity0.15s,transform0.15s;line-height:1;color:var(--warn);}
-        .fav-btn:hover{opacity:.65;transform:scale(1.2)}
+        /* FAV BUTTON on cards */
+        .fav-btn{background:none;border:none;cursor:pointer;font-size:18px;margin-left:2px;flex-shrink:0;opacity:0.25;transition:opacity .15s,transform .15s;line-height:1;color:var(--warn)}
+        .fav-btn:hover{opacity:.7;transform:scale(1.2)}
         .fav-btn.on{opacity:1;transform:scale(1.1)}
-        #favs-wrap{flex-shrink:0;border-bottom:1px solid var(--border);overflow:hidden}
-        #favs-wrap.empty{display:none}
-        .favs-head{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 5px;cursor:pointer;user-select:none;transition:background .12s}
-        .favs-head:hover{background:rgba(255,255,255,.02)}
-        .favs-head-lbl{font-size:8.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--text3);display:flex;align-items:center;gap:5px}
-        .favs-count{background:rgba(251,191,36,.15);color:var(--warn);font-size:8px;font-weight:800;border-radius:8px;padding:1px 6px;letter-spacing:0;line-height:1.6}
-        .favs-toggle{font-size:9px;color:var(--text3);transition:transform .18s;line-height:1}
-        .favs-toggle.closed{transform:rotate(-90deg)}
-        #favs-list{padding:1px 0 5px;display:flex;flex-direction:column;gap:1px}
-        #favs-list.closed{display:none}
-        .fav-item{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--text3);border-left:2px solid transparent;transition:all .12s;user-select:none;min-width:0}
-        .fav-item:hover{color:var(--text2);background:rgba(255,255,255,.03)}
-        .fav-item-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
-        .fav-item-lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;font-size:10px;line-height:1.3}
-        .fav-item-rm{background:none;border:none;color:var(--text3);cursor:pointer;font-size:13px;padding:1px 3px;opacity:0;transition:opacity0.12s;flex-shrink:0;line-height:1;}
-        .fav-item:hover .fav-item-rm{opacity:.45}
-        .fav-item-rm:hover{opacity:1!important;color:var(--danger)}
 
         /* MAIN */
         #main{flex:1;display:flex;flex-direction:column;overflow:hidden}
@@ -89,11 +72,17 @@
         .fb{background:none;border:1px solid var(--border);color:var(--text3);padding:4px 10px;border-radius:5px;cursor:pointer;font:inherit;font-size:11px;transition:all .12s}
         .fb:hover{color:var(--text2);border-color:var(--border2)}
         .fb.on{color:var(--text);background:var(--bg3);border-color:var(--border2)}
-        #QRB{background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.2);color:var(--warn);padding:4px 11px;border-radius:5px;cursor:pointer;font:inherit;font-size:11px;white-space:nowrap;flex-shrink:0;transition:all .12s}
-        #QRB:hover{background:rgba(251,191,36,.13)}
-        #QRB.on{background:rgba(251,191,36,.18);border-color:var(--warn)}
+        #QRB{display:none}
+        #FOLD,#UNFOLD{background:none;border:1px solid var(--border);color:var(--text3);padding:4px 10px;border-radius:5px;cursor:pointer;font:inherit;font-size:11px;white-space:nowrap;flex-shrink:0;transition:all .12s}
+        #FOLD:hover,#UNFOLD:hover{color:var(--text2);border-color:var(--border2)}
 
-        /* CONTENT */
+        /* FAVORITES PAGE */
+        #fav-page{display:none;flex:1;overflow-y:auto;padding:20px 26px 60px}
+        #fav-page .ss-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;padding-bottom:11px;border-bottom:1px solid var(--border);flex-shrink:0}
+        #fav-page .fav-page-title{font-size:18px;font-weight:900;color:var(--warn)}
+        #fav-page .fav-page-sub{font-size:11px;color:var(--text3);margin-top:2px}
+        #fav-page-empty{text-align:center;color:var(--text3);padding:60px 20px;font-size:13px;display:none}
+        #fav-page-empty.vis{display:block}
         #content{flex:1;overflow-y:auto;padding:20px 26px 60px}
         #SP{display:none;margin-bottom:8px}
         #SP.vis{display:block}
@@ -125,12 +114,6 @@
         .card.op .cv{transform:rotate(180deg)}
         .cb{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
         .card.op .cb{display:block}
-
-        /* quick-ref */
-        body.qr .cb{display:none!important}
-        body.qr .card[data-type="commands"].op .cb{display:block!important}
-        body.qr .ch{padding:7px 14px}
-        body.qr .card{margin-bottom:4px}
 
         /* STEPS */
         .steps{padding:10px 0 0}
@@ -199,29 +182,21 @@
         <div class="sb-head">
             <div class="logo">☁ OpenStack<span>Ref</span></div>
             <div class="logo-sub">Guide examen Cloud — M346</div>
-            <div><span class="kbd">Ctrl+K</span> <span class="kbd-lbl">recherche</span> &nbsp; <span class="kbd">Esc</span> <span class="kbd-lbl">fermer</span></div>
+            <div><span class="kbd">Ctrl+K</span> <span class="kbd-lbl">recherche</span> &nbsp; <span class="kbd">Alt+Z</span> <span class="kbd-lbl">tout plier</span> &nbsp; <span class="kbd">Alt+U</span> <span class="kbd-lbl">tout déplier</span></div>
         </div>
         <div class="sb-tabs">
             <button class="sb-tab on" id="TAB-NAV">📋 Navigation</button>
-            <button class="sb-tab" id="TAB-SET">⚙️ Paramètres</button>
+            <button class="sb-tab" id="TAB-FAV">⭐ Favoris</button>
+            <button class="sb-tab" id="TAB-SET">⚙️ Params</button>
         </div>
         <div id="nav-wrap">
             <div class="search-box">
                 <div class="sw">
                     <span class="s-ico">🔍</span>
-                    <input id="SI" type="text" placeholder="Chercher une commande…" autocomplete="off" spellcheck="false">
+                    <input id="SI" type="text" placeholder="Chercher…" autocomplete="off" spellcheck="false">
                     <button id="SCL">✕</button>
                 </div>
                 <div id="SCNT"></div>
-            </div>
-
-            <!-- FAVORITES PANEL -->
-            <div id="favs-wrap" class="empty">
-                <div class="favs-head" id="favs-head">
-                    <span class="favs-head-lbl">⭐ Favoris <span class="favs-count" id="favs-count">0</span></span>
-                    <span class="favs-toggle" id="favs-toggle">▾</span>
-                </div>
-                <div id="favs-list"></div>
             </div>
 
             <div id="nav"></div>
@@ -236,6 +211,12 @@
                 </div>
             </div>
         </div>
+        <div id="fav-sidebar" style="display:none;flex-direction:column;flex:1;overflow:hidden">
+            <div style="padding:9px 11px;border-bottom:1px solid var(--border);flex-shrink:0;font-size:9.5px;color:var(--text3)">
+                Clique sur ★ pour retirer un favori
+            </div>
+            <div id="fav-sidebar-list" style="flex:1;overflow-y:auto;padding:4px 0 16px"></div>
+        </div>
     </nav>
     <div id="main">
         <div id="topbar">
@@ -247,11 +228,23 @@
                 <button class="fb" data-f="theory">📖 Théorie</button>
                 <button class="fb" data-f="config">⚙️ Config/Fichiers</button>
             </div>
-            <button id="QRB">⚡ Réf. Rapide</button>
+            <button id="FOLD" title="Tout plier / déplier [Alt+Z]">⊟ Tout plier</button>
+            <button id="UNFOLD" title="Tout déplier">⊞ Tout déplier</button>
         </div>
         <div id="content">
             <div id="SP"></div>
             <div id="sections"></div>
+        </div>
+        <div id="fav-page">
+            <div class="ss-hd">
+                <div>
+                    <div class="fav-page-title">⭐ Favoris</div>
+                    <div class="fav-page-sub" id="fav-page-sub">0 carte</div>
+                </div>
+                <button class="fb" id="FAV-CLEAR" style="color:var(--danger);border-color:rgba(248,113,113,.3)">Tout effacer</button>
+            </div>
+            <div id="fav-page-empty" class="vis">Aucun favori — clique sur ☆ sur n'importe quelle carte pour l'ajouter ici.</div>
+            <div id="fav-page-cards"></div>
         </div>
     </div>
 </div>
@@ -1047,6 +1040,232 @@ services:
                     ]
                 }
             ]
+        },
+// ─── DOCKER ───────────────────────────────────────
+        {
+            id:'docker', name:'Docker', subtitle:'Conteneurisation — Commandes & concepts essentiels', color:'#38bdf8', icon:'🐳',
+            cards:[
+                {
+                    id:'docker-theory', title:'Théorie — Concepts Docker', type:'theory',
+                    body:`<div class="thb">
+        <p>Docker permet d'empaqueter une application et ses dépendances dans un <strong>conteneur</strong> isolé et portable.</p>
+        <div class="cg">
+          <div class="cc"><div class="cc-h" style="color:#38bdf8">Concepts clés</div><ul>
+            <li><strong>Image :</strong> modèle immuable (snapshot) — comme une classe</li>
+            <li><strong>Conteneur :</strong> instance en cours d'exécution d'une image</li>
+            <li><strong>Dockerfile :</strong> recette pour construire une image</li>
+            <li><strong>Volume :</strong> stockage persistant hors du conteneur</li>
+            <li><strong>Registry :</strong> dépôt d'images (Docker Hub, GHCR…)</li>
+          </ul></div>
+          <div class="cc"><div class="cc-h" style="color:#38bdf8">VM vs Conteneur</div><ul>
+            <li>VM : OS complet, hyperviseur, lourd (~Go)</li>
+            <li>Conteneur : partage le kernel hôte, léger (~Mo)</li>
+            <li>Démarrage VM : minutes | Conteneur : secondes</li>
+            <li>Isolation : VM totale | Conteneur : niveau process</li>
+            <li>Portabilité : Conteneur > VM (run anywhere)</li>
+          </ul></div>
+        </div>
+        <p style="margin-top:8px"><strong>Ports :</strong> <code>-p hôte:conteneur</code> — ex: <code>-p 8080:80</code> = port 8080 de la machine → port 80 du conteneur.</p>
+        <p style="margin-top:5px"><strong>Volumes :</strong> <code>-v /chemin/hôte:/chemin/conteneur</code> — les données survivent à la suppression du conteneur.</p>
+      </div>`
+                },
+                {
+                    id:'docker-cmd', title:'Commandes Docker essentielles', type:'commands',
+                    commands:[
+                        {label:'Télécharger une image', cmd:'docker pull nginx'},
+                        {label:'Lister les images locales', cmd:'docker images'},
+                        {label:'Lancer un conteneur en arrière-plan', cmd:'docker run -d -p 8080:80 --name monapp nginx'},
+                        {label:'Lancer avec shell interactif', cmd:'docker run -it ubuntu bash'},
+                        {label:'Lister les conteneurs actifs', cmd:'docker ps'},
+                        {label:'Lister TOUS les conteneurs (actifs + arrêtés)', cmd:'docker ps -a'},
+                        {label:'Voir les logs d\'un conteneur', cmd:'docker logs monapp'},
+                        {label:'Suivre les logs en temps réel', cmd:'docker logs -f monapp'},
+                        {label:'Exécuter une commande dans un conteneur actif', cmd:'docker exec -it monapp bash'},
+                        {label:'Arrêter un conteneur', cmd:'docker stop monapp'},
+                        {label:'Démarrer un conteneur arrêté', cmd:'docker start monapp'},
+                        {label:'Supprimer un conteneur (doit être arrêté)', cmd:'docker rm monapp'},
+                        {label:'Supprimer une image', cmd:'docker rmi nginx'},
+                        {label:'Inspecter un conteneur (IP, volumes, env…)', cmd:'docker inspect monapp'},
+                        {label:'Trouver l\'IP d\'un conteneur', cmd:"docker inspect monapp | grep '\"IPAddress\"'"},
+                        {label:'Nettoyer tout (conteneurs arrêtés, images inutilisées)', cmd:'docker system prune -f'},
+                        {label:'Statistiques CPU/RAM en temps réel', cmd:'docker stats'}
+                    ]
+                },
+                {
+                    id:'docker-build', title:'Construire et publier une image', type:'commands',
+                    commands:[
+                        {label:'Construire une image depuis le Dockerfile courant', cmd:'docker build -t monimage:1.0 .'},
+                        {label:'Construire avec tag latest', cmd:'docker build -t monimage:latest .'},
+                        {label:'Voir l\'historique des couches d\'une image', cmd:'docker history monimage'},
+                        {label:'Tagger une image existante', cmd:'docker tag monimage:latest monimage:1.0'},
+                        {label:'Se connecter à Docker Hub', cmd:'docker login'},
+                        {label:'Publier une image sur Docker Hub', cmd:'docker push username/monimage:latest'}
+                    ]
+                },
+                {
+                    id:'docker-compose-cmd', title:'Docker Compose — commandes essentielles', type:'commands',
+                    commands:[
+                        {label:'Lancer tous les services (build si nécessaire)', cmd:'docker-compose up -d'},
+                        {label:'Forcer le rebuild des images', cmd:'docker-compose up -d --build'},
+                        {label:'Arrêter tous les services', cmd:'docker-compose down'},
+                        {label:'Arrêter ET supprimer les volumes', cmd:'docker-compose down -v'},
+                        {label:'Voir les logs de tous les services', cmd:'docker-compose logs -f'},
+                        {label:'Voir le statut des services', cmd:'docker-compose ps'},
+                        {label:'Exécuter une commande dans un service', cmd:'docker-compose exec monservice bash'},
+                        {label:'Rebuild sans cache', cmd:'docker-compose build --no-cache'}
+                    ]
+                },
+                {
+                    id:'docker-volumes', title:'Volumes et persistance', type:'theory',
+                    body:`<div class="thb">
+        <p>Les données dans un conteneur sont perdues à sa suppression. Les volumes permettent la <strong>persistance</strong>.</p>
+        <ul>
+          <li><strong>Volume nommé :</strong> <code>docker run -v monvolume:/data nginx</code> — géré par Docker dans <code>/var/lib/docker/volumes/</code></li>
+          <li><strong>Bind mount :</strong> <code>docker run -v /chemin/hôte:/data nginx</code> — dossier hôte directement monté</li>
+          <li><strong>Trouver l'emplacement :</strong> <code>docker inspect monapp | grep -A5 Mounts</code></li>
+          <li><strong>Lister les volumes :</strong> <code>docker volume ls</code></li>
+          <li><strong>Supprimer un volume :</strong> <code>docker volume rm monvolume</code></li>
+        </ul>
+        <p style="margin-top:8px"><strong>Dans docker-compose.yml :</strong></p>
+        <pre><code>services:
+  app:
+    image: nextcloud
+    volumes:
+      - nextcloud_data:/var/www/html   # volume nommé
+      - ./config:/config               # bind mount
+
+volumes:
+  nextcloud_data:                      # déclaration obligatoire</code></pre>
+      </div>`
+                },
+                {
+                    id:'docker-dockerfile', title:'Dockerfile — syntaxe et instructions clés', type:'config',
+                    body:`<div class="thb"><p style="margin-bottom:8px">Instructions les plus utilisées :</p></div>`,
+                    fileblocks:[
+                        {name:'Dockerfile — exemple annoté', content:`# Image de base (toujours la première instruction)
+FROM php:8.1-apache
+
+# Exécuter des commandes pendant le BUILD de l'image
+# RUN s'exécute une seule fois à la construction
+RUN apt-get update && apt-get install -y curl git && apt-get clean
+
+# Copier des fichiers depuis le host vers l'image
+# COPY <source_host> <destination_conteneur>
+COPY . /var/www/html/
+
+# Définir le répertoire de travail pour les commandes suivantes
+WORKDIR /var/www/html
+
+# Variables d'environnement disponibles dans le conteneur
+ENV NODE_ENV=production
+ENV PORT=3000
+
+# Exposer un port (documentation uniquement — pas de mapping automatique)
+EXPOSE 80
+
+# Changer le propriétaire des fichiers
+RUN chown -R www-data:www-data /var/www/html/
+
+# Commande exécutée au démarrage du conteneur
+# CMD s'exécute à chaque docker run (contrairement à RUN)
+CMD ["apache2-foreground"]`}
+                    ],
+                    note:'RUN = pendant le build (crée une couche image). CMD = au démarrage du conteneur. COPY = copie depuis le host. Les layers sont mis en cache — mettre les instructions qui changent souvent EN BAS du Dockerfile.'
+                }
+            ]
+        },
+// ─── LINUX ────────────────────────────────────────
+        {
+            id:'linux', name:'Linux', subtitle:'Commandes système essentielles pour les TPs', color:'#a78bfa', icon:'🐧',
+            cards:[
+                {
+                    id:'linux-nav', title:'Navigation et gestion de fichiers', type:'commands',
+                    commands:[
+                        {label:'Afficher le répertoire courant', cmd:'pwd'},
+                        {label:'Lister les fichiers (détails + cachés)', cmd:'ls -la'},
+                        {label:'Aller dans un dossier', cmd:'cd /var/www/html'},
+                        {label:'Retourner au dossier précédent', cmd:'cd -'},
+                        {label:'Créer un dossier (y compris parents)', cmd:'mkdir -p /chemin/vers/dossier'},
+                        {label:'Copier un fichier', cmd:'cp source.txt destination.txt'},
+                        {label:'Copier un dossier récursivement', cmd:'cp -r dossier/ /destination/'},
+                        {label:'Déplacer / renommer', cmd:'mv ancien.txt nouveau.txt'},
+                        {label:'Supprimer un fichier', cmd:'rm fichier.txt'},
+                        {label:'Supprimer un dossier récursivement', cmd:'rm -rf dossier/'},
+                        {label:'Afficher le contenu d\'un fichier', cmd:'cat fichier.txt'},
+                        {label:'Afficher les dernières lignes (suivi temps réel)', cmd:'tail -f /var/log/nginx/error.log'},
+                        {label:'Chercher du texte dans un fichier', cmd:'grep -r "mot" /chemin/'},
+                        {label:'Trouver un fichier par nom', cmd:'find / -name "fichier.txt" 2>/dev/null'}
+                    ]
+                },
+                {
+                    id:'linux-perms', title:'Permissions et utilisateurs', type:'commands',
+                    commands:[
+                        {label:'Voir les permissions d\'un fichier', cmd:'ls -la fichier.txt\n# -rw-r--r-- = propriétaire rw, groupe r, autres r'},
+                        {label:'chmod 600 — rw pour proprio seulement (clés SSH)', cmd:'chmod 600 keypairNova.pem'},
+                        {label:'chmod 755 — rwx proprio, rx groupe+autres (dossiers web)', cmd:'chmod 755 /var/www/html'},
+                        {label:'chmod récursif sur un dossier', cmd:'chmod -R 755 /var/www/html'},
+                        {label:'Changer le propriétaire', cmd:'sudo chown ubuntu:ubuntu fichier.txt'},
+                        {label:'Changer proprio récursivement', cmd:'sudo chown -R www-data:www-data /var/www/html'},
+                        {label:'Ajouter au groupe sudo', cmd:'sudo usermod -aG sudo username'},
+                        {label:'Voir les groupes d\'un utilisateur', cmd:'groups username'}
+                    ],
+                    body:`<div class="note" style="margin-top:10px">
+        <strong>Mémo permissions :</strong> <code>r=4, w=2, x=1</code> → <code>600</code> = 6+0+0 = rw-/---/--- · <code>755</code> = 7+5+5 = rwx/r-x/r-x · <code>644</code> = 6+4+4 = rw-/r--/r--
+      </div>`
+                },
+                {
+                    id:'linux-net', title:'Réseau et connectivité', type:'commands',
+                    commands:[
+                        {label:'Afficher les IPs de la machine', cmd:'ip a\n# ou: hostname -I'},
+                        {label:'Tester la connectivité', cmd:'ping -c 4 8.8.8.8'},
+                        {label:'Tester un port distant', cmd:'nc -zv 192.168.1.10 22\n# ou: telnet 192.168.1.10 22'},
+                        {label:'Voir les ports en écoute', cmd:'ss -tlnp\n# ou: netstat -tlnp'},
+                        {label:'Faire une requête HTTP', cmd:'curl -I http://localhost\ncurl http://localhost'},
+                        {label:'Télécharger un fichier', cmd:'wget https://example.com/fichier.zip\n# ou: curl -O https://example.com/fichier.zip'},
+                        {label:'Voir les connexions actives', cmd:'ss -tp'},
+                        {label:'Résolution DNS', cmd:'nslookup username.cfpt.info\n# ou: dig username.cfpt.info'}
+                    ]
+                },
+                {
+                    id:'linux-services', title:'Gestion des services (systemd)', type:'commands',
+                    commands:[
+                        {label:'Voir le statut d\'un service', cmd:'sudo systemctl status nginx'},
+                        {label:'Démarrer un service', cmd:'sudo systemctl start nginx'},
+                        {label:'Arrêter un service', cmd:'sudo systemctl stop nginx'},
+                        {label:'Redémarrer (coupure)', cmd:'sudo systemctl restart nginx'},
+                        {label:'Recharger la config sans coupure', cmd:'sudo systemctl reload nginx'},
+                        {label:'Activer au démarrage', cmd:'sudo systemctl enable nginx'},
+                        {label:'Désactiver au démarrage', cmd:'sudo systemctl disable nginx'},
+                        {label:'Voir les logs d\'un service', cmd:'sudo journalctl -u nginx -f\n# -f = temps réel, -n 50 = 50 dernières lignes'}
+                    ]
+                },
+                {
+                    id:'linux-ssh', title:'SSH — connexion et transfert', type:'commands',
+                    commands:[
+                        {label:'Connexion SSH standard', cmd:'ssh ubuntu@192.168.1.10'},
+                        {label:'Connexion avec clé privée', cmd:'ssh -i keypairNova.pem ubuntu@192.168.1.10'},
+                        {label:'Copier un fichier vers une VM (local → distant)', cmd:'scp -i keypairNova.pem fichier.txt ubuntu@192.168.1.10:/home/ubuntu/'},
+                        {label:'Copier un fichier depuis une VM (distant → local)', cmd:'scp -i keypairNova.pem ubuntu@192.168.1.10:/home/ubuntu/fichier.txt ./'},
+                        {label:'Copier un dossier complet vers VM', cmd:'scp -i keypairNova.pem -r dossier/ ubuntu@192.168.1.10:/home/ubuntu/'},
+                        {label:'Tunnel SSH (accès local à un port distant)', cmd:'ssh -i keypairNova.pem -L 8080:localhost:80 ubuntu@192.168.1.10\n# Accéder ensuite via http://localhost:8080'}
+                    ],
+                    note:'Si erreur "WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED" → la VM a été recréée. Supprimer l\'ancienne entrée : ssh-keygen -R <ip>'
+                },
+                {
+                    id:'linux-apt', title:'Gestion des paquets (APT)', type:'commands',
+                    commands:[
+                        {label:'Mettre à jour la liste des paquets', cmd:'sudo apt update'},
+                        {label:'Mettre à jour tous les paquets installés', cmd:'sudo apt upgrade -y'},
+                        {label:'Installer un paquet', cmd:'sudo apt install -y nginx'},
+                        {label:'Installer plusieurs paquets', cmd:'sudo apt install -y nginx php-fpm composer git curl'},
+                        {label:'Supprimer un paquet', cmd:'sudo apt remove nginx'},
+                        {label:'Supprimer + fichiers de config', cmd:'sudo apt purge nginx'},
+                        {label:'Chercher un paquet', cmd:'apt search php-fpm'},
+                        {label:'Infos sur un paquet installé', cmd:'apt show nginx'},
+                        {label:'Lister les paquets installés', cmd:'dpkg -l | grep nginx'}
+                    ]
+                }
+            ]
         }
     ];
 
@@ -1130,7 +1349,7 @@ services:
       <span style="display:inline-block;width:3px;height:11px;border-radius:2px;background:${svc.color}"></span>
       ${svc.icon} ${svc.name}
     </div>
-    ${svc.cards.map(c => `<a class="ni" data-cid="${c.id}" data-color="${svc.color}" href="#" title="${c.title}">
+    ${svc.cards.map(c => `<a class="ni" data-cid="${c.id}" data-color="${svc.color}" data-type="${c.type}" href="#" title="${c.title}">
       <span class="dot" style="background:${svc.color};flex-shrink:0"></span>
       <span class="ni-lbl">${ico[c.type]||''} ${navLabel(c.title)}</span>
     </a>`).join('')}
@@ -1146,23 +1365,62 @@ services:
         sidx = [];
         SERVICES.forEach(svc => {
             svc.cards.forEach(card => {
+                // Texte brut du contenu (sans HTML)
                 let text = card.title + ' ' + svc.name + ' ' + (card.type||'');
-                let cmds = [];
                 const tmp = document.createElement('div');
-                if (card.body) { tmp.innerHTML = card.body; text += ' ' + tmp.textContent; }
+                if (card.body)  { tmp.innerHTML = card.body;  text += ' ' + tmp.textContent; }
                 if (card.body2) { tmp.innerHTML = card.body2; text += ' ' + tmp.textContent; }
-                if (card.steps) card.steps.forEach(s => { text += ' ' + (s.title||''); cmds.push(s.cmd); });
-                if (card.commands) card.commands.forEach(c => { text += ' ' + (c.label||''); cmds.push(c.cmd); });
-                if (card.fileblocks) card.fileblocks.forEach(fb => { cmds.push(fb.content); text += ' ' + fb.name; });
-                if (card.note) text += ' ' + card.note;
+                if (card.note)  text += ' ' + card.note;
                 if (card.notes) text += ' ' + card.notes.join(' ');
-                sidx.push({ id:card.id, sn:svc.name, sc:svc.color, title:card.title, type:card.type, text, cs:cmds.join('\n'), cmds });
+
+                // Commandes individuelles + leurs commentaires (lignes # = résultat attendu)
+                const cmdObjs = [];
+                const collectCmd = (raw, label) => {
+                    if (!raw) return;
+                    const lines = raw.split('\n');
+                    const cmdLines   = lines.filter(l => !l.trim().startsWith('#')).join('\n').trim();
+                    const comments   = lines.filter(l => l.trim().startsWith('#'))
+                        .map(l => l.replace(/^#\s*/, '')).join(' ').trim();
+                    if (cmdLines) cmdObjs.push({ cmd: cmdLines, label: label||'', hint: comments });
+                };
+
+                if (card.steps)      card.steps.forEach(s    => { text += ' ' + (s.title||''); collectCmd(s.cmd, s.title); });
+                if (card.commands)   card.commands.forEach(c  => { text += ' ' + (c.label||''); collectCmd(c.cmd, c.label); });
+                if (card.fileblocks) card.fileblocks.forEach(fb => { text += ' ' + fb.name; collectCmd(fb.content, fb.name); });
+
+                sidx.push({
+                    id:    card.id,
+                    sn:    svc.name,
+                    sc:    svc.color,
+                    title: card.title,
+                    type:  card.type,
+                    text,
+                    // champ dédié aux commandes brutes pour la recherche
+                    cs:    cmdObjs.map(o => o.cmd).join('\n'),
+                    // champ dédié aux commentaires / résultats attendus
+                    hints: cmdObjs.map(o => o.hint).filter(Boolean).join(' '),
+                    // labels des commandes individuelles
+                    labels: cmdObjs.map(o => o.label).filter(Boolean).join(' '),
+                    cmds:  cmdObjs.map(o => o.cmd)
+                });
             });
         });
         if (typeof Fuse !== 'undefined') {
             fuse = new Fuse(sidx, {
-                keys:[{name:'title',weight:3},{name:'cs',weight:4},{name:'sn',weight:1},{name:'text',weight:2}],
-                threshold:0.35, includeMatches:true, minMatchCharLength:2, ignoreLocation:true
+                keys: [
+                    { name: 'title',  weight: 4 },
+                    { name: 'labels', weight: 3 },   // labels des commandes (ex: "Monter le volume")
+                    { name: 'cs',     weight: 3 },   // commandes brutes
+                    { name: 'hints',  weight: 2 },   // commentaires # → résultats attendus
+                    { name: 'text',   weight: 1 },
+                    { name: 'sn',     weight: 1 }
+                ],
+                threshold:        0.45,   // 0=exact, 1=tout — 0.45 tolère les fautes de frappe
+                distance:         300,    // cherche sur toute la longueur du champ (commandes longues)
+                minMatchCharLength: 2,
+                ignoreLocation:   true,   // ne pénalise pas les termes en fin de string
+                includeMatches:   true,
+                useExtendedSearch: false
             });
         }
     }
@@ -1195,9 +1453,18 @@ services:
         } else {
             html = `<div style="font-size:12px;color:var(--text3);margin-bottom:10px">${results.length} résultat${results.length!==1?'s':''} pour "<strong style="color:var(--text)">${esc(q)}</strong>"</div>`;
             results.forEach(({item:r}) => {
-                const matchCmd = r.cmds.find(c => c.toLowerCase().includes(q.toLowerCase()));
-                const preview = matchCmd ? matchCmd.substring(0, 180) : r.text.substring(0, 140);
+                // Trouver la commande la plus pertinente (match exact puis fuzzy)
+                const ql = q.toLowerCase();
+                const matchCmd = r.cmds.find(c => c.toLowerCase().includes(ql))
+                    || r.cmds[0];
+                const preview = matchCmd ? matchCmd.substring(0, 200) : r.text.substring(0, 140);
                 const hi = esc(preview).replace(re, '<mark>$1</mark>');
+
+                // Trouver le hint associé à cette commande (résultat attendu)
+                const hint = r.hints && r.hints.toLowerCase().includes(ql)
+                    ? r.hints.substring(0, 120) : '';
+                const hiHint = hint ? esc(hint).replace(re, '<mark>$1</mark>') : '';
+
                 html += `<div class="sh" data-cid="${r.id}">
         <div style="display:flex;align-items:center;gap:7px;margin-bottom:3px">
           <span style="width:7px;height:7px;border-radius:50%;background:${r.sc};display:inline-block;flex-shrink:0"></span>
@@ -1205,16 +1472,33 @@ services:
         </div>
         <div class="sh-meta">${r.sn} · ${tlbl[r.type]||r.type}</div>
         <div class="sh-cmd">${hi}</div>
+        ${hiHint ? `<div style="font-size:10.5px;color:var(--text3);margin-top:4px;font-family:'Cascadia Code','Courier New',monospace">→ ${hiHint}</div>` : ''}
+        ${matchCmd ? `<button class="sh-copy" data-cmd="${esc(matchCmd)}" style="margin-top:6px;background:var(--bg3);border:1px solid var(--border);color:var(--text3);padding:2px 9px;border-radius:4px;font-size:10px;cursor:pointer;font-family:inherit">Copier</button>` : ''}
       </div>`;
             });
         }
         sp.innerHTML = html;
         sp.className = 'vis';
 
+        // Boutons copie dans les résultats — appliquer le remplacement USERNAME si défini
+        sp.querySelectorAll('.sh-copy').forEach(btn => {
+            btn.addEventListener('click', e => {
+                e.stopPropagation();
+                const uname = (localStorage.getItem('ostack_username') || '').trim();
+                const cmd = uname
+                    ? btn.dataset.cmd.replaceAll('USERNAME', uname)
+                    : btn.dataset.cmd;
+                doCopy(btn, cmd);
+            });
+        });
+
         sp.querySelectorAll('.sh').forEach(hit => {
-            hit.addEventListener('click', () => {
+            hit.addEventListener('click', e => {
+                if (e.target.closest('.sh-copy')) return;
                 document.getElementById('SI').value = '';
                 doSearch('');
+                // Si on est sur l'onglet favoris, revenir sur nav
+                switchTab('nav');
                 setTimeout(() => goToCard(hit.dataset.cid), 80);
             });
         });
@@ -1223,12 +1507,25 @@ services:
     function goToCard(id) {
         const el = document.getElementById(id);
         if (!el) return;
+        // Verrouiller l'observer le temps du scroll animé (~600ms)
+        navLocked = true;
+        clearTimeout(window._navLockTimer);
+        window._navLockTimer = setTimeout(() => { navLocked = false; }, 600);
         el.scrollIntoView({behavior:'smooth', block:'start'});
         el.classList.add('op');
+        setActiveNav(id);
+        saveOpenCards();
+    }
+
+    // Niveau global — utilisés par goToCard ET l'IntersectionObserver
+    let navLocked = false;
+
+    function setActiveNav(id) {
         document.querySelectorAll('.ni').forEach(n => {
             const active = n.dataset.cid === id;
             n.classList.toggle('active', active);
-            n.style.borderLeftColor = active ? (n.dataset.color||'transparent') : 'transparent';
+            n.style.borderLeftColor = active ? (n.dataset.color || 'transparent') : 'transparent';
+            if (active) n.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         });
     }
 
@@ -1236,11 +1533,31 @@ services:
     // FILTERS
     // ═══════════════════════════════════════════════════
     function applyFilter(f) {
-        document.querySelectorAll('.fb').forEach(b => b.classList.toggle('on', b.dataset.f === f));
-        document.querySelectorAll('.card').forEach(c => c.classList.toggle('hf', f !== 'all' && c.dataset.type !== f));
-        document.querySelectorAll('.ss').forEach(s => {
+        document.querySelectorAll('.fb[data-f]').forEach(b => b.classList.toggle('on', b.dataset.f === f));
+        // Cartes et sections : uniquement dans #sections, pas dans fav-page
+        document.querySelectorAll('#sections .card').forEach(c => c.classList.toggle('hf', f !== 'all' && c.dataset.type !== f));
+        document.querySelectorAll('#sections .ss').forEach(s => {
             s.classList.toggle('h', [...s.querySelectorAll('.card')].every(c => c.classList.contains('hf')));
         });
+        // Sidebar nav
+        document.querySelectorAll('#nav .ni').forEach(n => {
+            const hidden = f !== 'all' && n.dataset.type && n.dataset.type !== f;
+            n.style.display = hidden ? 'none' : '';
+        });
+        document.querySelectorAll('#nav .ng').forEach(g => {
+            let next = g.nextElementSibling;
+            let allHidden = true;
+            while (next && !next.classList.contains('ng')) {
+                if (next.style.display !== 'none') { allHidden = false; break; }
+                next = next.nextElementSibling;
+            }
+            g.style.display = allHidden ? 'none' : '';
+        });
+        // Rafraîchir fav-page si elle est visible (les cartes filtrées doivent changer aussi)
+        const fp = document.getElementById('fav-page');
+        if (fp && fp.style.display === 'flex') {
+            if (typeof renderFavPage === 'function') renderFavPage();
+        }
     }
 
     // ═══════════════════════════════════════════════════
@@ -1273,6 +1590,7 @@ services:
             const hdr = e.target.closest('.ch');
             if (hdr && !e.target.closest('.cpb') && !e.target.closest('.file-cpb')) {
                 hdr.closest('.card').classList.toggle('op');
+                saveOpenCards();
             }
             // cmd copy button
             const cpb = e.target.closest('.cpb');
@@ -1296,19 +1614,26 @@ services:
             goToCard(ni.dataset.cid);
         });
 
-        // Sidebar toggle
-        document.getElementById('TSB').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('collapsed'));
+        // Sidebar toggle — avec gestion visibility pour focus clavier
+        document.getElementById('TSB').addEventListener('click', () => {
+            const sb = document.getElementById('sidebar');
+            const willCollapse = !sb.classList.contains('collapsed');
+            if (!willCollapse) sb.style.visibility = 'visible';
+            sb.classList.toggle('collapsed');
+            if (willCollapse) setTimeout(() => { sb.style.visibility = 'hidden'; }, 220);
+        });
 
-        // Filter tabs
-        document.querySelectorAll('.fb').forEach(b => b.addEventListener('click', () => applyFilter(b.dataset.f)));
+        // Filter tabs — seulement les boutons avec data-f (exclut FAV-CLEAR)
+        document.querySelectorAll('.fb[data-f]').forEach(b => b.addEventListener('click', () => applyFilter(b.dataset.f)));
 
-        // Quick ref toggle
-        const qrb = document.getElementById('QRB');
-        qrb.addEventListener('click', () => {
-            const on = qrb.classList.toggle('on');
-            document.body.classList.toggle('qr', on);
-            qrb.textContent = on ? '📋 Mode Normal' : '⚡ Réf. Rapide';
-            if (on) document.querySelectorAll('.card[data-type="commands"]').forEach(c => c.classList.add('op'));
+        // Fold all / Unfold all — uniquement dans #sections
+        document.getElementById('FOLD').addEventListener('click', () => {
+            document.querySelectorAll('#sections .card').forEach(c => c.classList.remove('op'));
+            saveOpenCards();
+        });
+        document.getElementById('UNFOLD').addEventListener('click', () => {
+            document.querySelectorAll('#sections .card:not(.hf)').forEach(c => c.classList.add('op'));
+            saveOpenCards();
         });
 
         // Search input
@@ -1320,23 +1645,38 @@ services:
         document.addEventListener('keydown', e => {
             if ((e.ctrlKey||e.metaKey) && e.key==='k') { e.preventDefault(); si.focus(); si.select(); }
             if (e.key==='Escape') { si.value=''; doSearch(''); si.blur(); }
+            if (e.altKey && e.key==='z') { e.preventDefault(); document.getElementById('FOLD').click(); }
+            if (e.altKey && e.key==='u') { e.preventDefault(); document.getElementById('UNFOLD').click(); }
         });
 
         // ── SETTINGS TABS ──────────────────────────────
         const tabNav = document.getElementById('TAB-NAV');
+        const tabFav = document.getElementById('TAB-FAV');
         const tabSet = document.getElementById('TAB-SET');
         const navWrap = document.getElementById('nav-wrap');
         const settingsPanel = document.getElementById('settings-panel');
+        const contentEl2 = document.getElementById('content');
+        const favPage = document.getElementById('fav-page');
 
-        function switchTab(t) {
-            const isSet = t === 'settings';
-            tabNav.classList.toggle('on', !isSet);
-            tabSet.classList.toggle('on', isSet);
-            navWrap.classList.toggle('hide', isSet);
-            settingsPanel.classList.toggle('vis', isSet);
-            if (isSet) document.getElementById('SET-USERNAME').focus();
-        }
+        // switchTab au niveau du closure DOMContentLoaded mais exposé via window
+        // pour que doSearch (niveau global) puisse y accéder
+        const favSidebar = document.getElementById('fav-sidebar');
+
+        window.switchTab = function(t) {
+            tabNav.classList.toggle('on', t === 'nav');
+            tabFav.classList.toggle('on', t === 'fav');
+            tabSet.classList.toggle('on', t === 'settings');
+            navWrap.style.display       = (t === 'nav')      ? 'flex' : 'none';
+            settingsPanel.style.display = (t === 'settings') ? 'flex' : 'none';
+            favSidebar.style.display    = (t === 'fav')      ? 'flex' : 'none';
+            contentEl2.style.display    = (t === 'fav')      ? 'none' : '';
+            favPage.style.display       = (t === 'fav')      ? 'flex' : 'none';
+            favPage.style.flexDirection = 'column';
+            if (t === 'fav') { renderFavPage(); renderFavSidebar(); }
+            if (t === 'settings') document.getElementById('SET-USERNAME').focus();
+        };
         tabNav.addEventListener('click', () => switchTab('nav'));
+        tabFav.addEventListener('click', () => switchTab('fav'));
         tabSet.addEventListener('click', () => switchTab('settings'));
 
         // ── USERNAME REPLACEMENT ───────────────────────
@@ -1368,6 +1708,23 @@ services:
         }
         initUsername();
 
+        // ── OPEN CARDS PERSISTENCE ─────────────────────
+        const OPEN_KEY = 'ostack_open';
+
+        function saveOpenCards() {
+            try {
+                const ids = [...document.querySelectorAll('#sections .card.op')].map(c => c.id).filter(Boolean);
+                sessionStorage.setItem(OPEN_KEY, JSON.stringify(ids));
+            } catch(e) {}
+        }
+
+        function restoreOpenCards() {
+            try {
+                const ids = JSON.parse(sessionStorage.getItem(OPEN_KEY) || '[]');
+                ids.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('op'); });
+            } catch(e) {}
+        }
+
         // ── FAVORITES ──────────────────────────────────
         const FAV_KEY = 'ostack_favs';
 
@@ -1377,68 +1734,70 @@ services:
         }
         function saveFavs(arr) { localStorage.setItem(FAV_KEY, JSON.stringify(arr)); }
 
-        function buildFavMeta() {
-            const map = {};
+        function renderFavSidebar() {
+            const favs = getFavs();
+            const list = document.getElementById('fav-sidebar-list');
+            if (!list) return;
+            if (favs.length === 0) {
+                list.innerHTML = '<div style="padding:20px 12px;font-size:11px;color:var(--text3);text-align:center">Aucun favori.<br>Clique sur ☆ sur une carte.</div>';
+                return;
+            }
+            const cardMap = {};
             SERVICES.forEach(svc => svc.cards.forEach(c => {
-                map[c.id] = { title: c.title, color: svc.color, svc: svc.name };
+                cardMap[c.id] = { title: c.title, color: svc.color, icon: svc.icon };
             }));
-            return map;
-        }
+            const ico = {commands:'⚡', tutorial:'📋', theory:'📖', config:'⚙️'};
+            const cardData = {};
+            SERVICES.forEach(svc => svc.cards.forEach(c => { cardData[c.id] = c.type; }));
 
-        function navLabel30(title) {
-            return title
-                .replace(/\s*\(.*?\)/g, '')
-                .replace(/\s*—.*$/, '')
-                .replace(/\s*:.*$/, '')
-                .trim()
-                .slice(0, 30);
+            list.innerHTML = favs.map(id => {
+                const m = cardMap[id] || { title: id, color: '#8ba3c0', icon: '' };
+                const t = cardData[id] || '';
+                const label = m.title.replace(/\s*—.*$/, '').replace(/\s*:.*$/, '').trim().slice(0, 28);
+                return `<div class="ni" data-cid="${id}" data-color="${m.color}" style="padding:5px 10px 5px 12px;display:flex;align-items:center;gap:6px;cursor:pointer">
+                    <span style="width:6px;height:6px;border-radius:50%;background:${m.color};flex-shrink:0"></span>
+                    <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px">${ico[t]||''} ${label}</span>
+                    <button class="fav-sb-rm" data-fid="${id}" title="Retirer" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:13px;opacity:0;padding:0 2px;line-height:1;flex-shrink:0">✕</button>
+                </div>`;
+            }).join('');
+
+            // Hover pour afficher le bouton ✕
+            list.querySelectorAll('.ni').forEach(item => {
+                item.addEventListener('mouseenter', () => { const rm = item.querySelector('.fav-sb-rm'); if(rm) rm.style.opacity='0.5'; });
+                item.addEventListener('mouseleave', () => { const rm = item.querySelector('.fav-sb-rm'); if(rm) rm.style.opacity='0'; });
+                item.addEventListener('click', e => {
+                    if (e.target.closest('.fav-sb-rm')) return;
+                    // Scroller jusqu'à la carte dans fav-page (pas changer d'onglet)
+                    const target = document.querySelector(`#fav-page-cards .card[data-id="${item.dataset.cid}"]`);
+                    if (target) {
+                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        target.classList.add('op');
+                    }
+                });
+            });
+            list.querySelectorAll('.fav-sb-rm').forEach(btn => {
+                btn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    toggleFav(btn.dataset.fid);
+                    renderFavSidebar();
+                    renderFavPage();
+                });
+            });
         }
 
         function renderFavs() {
             const favs = getFavs();
-            const wrap  = document.getElementById('favs-wrap');
-            const list  = document.getElementById('favs-list');
-            const cnt   = document.getElementById('favs-count');
 
-            wrap.classList.toggle('empty', favs.length === 0);
-            cnt.textContent = favs.length;
+            // Badge sur l'onglet sidebar
+            const tabFavEl = document.getElementById('TAB-FAV');
+            if (tabFavEl) tabFavEl.textContent = favs.length > 0 ? `⭐ Favoris (${favs.length})` : '⭐ Favoris';
 
-            // Sync ⭐ button states on all cards
+            // Sync état ★/☆ sur toutes les cartes visibles
             document.querySelectorAll('.fav-btn').forEach(btn => {
                 const on = favs.includes(btn.dataset.fid);
                 btn.classList.toggle('on', on);
                 btn.textContent = on ? '★' : '☆';
                 btn.title = on ? 'Retirer des favoris' : 'Ajouter aux favoris';
-            });
-
-            if (favs.length === 0) { list.innerHTML = ''; return; }
-
-            const meta = buildFavMeta();
-            list.innerHTML = favs.map(id => {
-                const m = meta[id] || { title: id, color: '#8ba3c0', svc: '' };
-                return `<div class="fav-item" data-cid="${id}">
-                    <span class="fav-item-dot" style="background:${m.color}"></span>
-                    <span class="fav-item-lbl" title="${m.title}">${navLabel30(m.title)}</span>
-                    <button class="fav-item-rm" data-fid="${id}" title="Retirer">✕</button>
-                </div>`;
-            }).join('');
-
-            // Fav item → scroll to card
-            list.querySelectorAll('.fav-item').forEach(item => {
-                item.addEventListener('click', e => {
-                    if (e.target.closest('.fav-item-rm')) return;
-                    goToCard(item.dataset.cid);
-                });
-            });
-
-            // Remove button
-            list.querySelectorAll('.fav-item-rm').forEach(btn => {
-                btn.addEventListener('click', e => {
-                    e.stopPropagation();
-                    const arr = getFavs().filter(x => x !== btn.dataset.fid);
-                    saveFavs(arr);
-                    renderFavs();
-                });
             });
         }
 
@@ -1448,12 +1807,107 @@ services:
             else arr.push(id);
             saveFavs(arr);
             renderFavs();
+            // Rafraîchir la page favoris si elle est ouverte
+            if (favPage.style.display !== 'none' && favPage.style.display !== '') renderFavPage();
         }
 
-        // Collapse/expand favs panel
-        document.getElementById('favs-head').addEventListener('click', () => {
-            document.getElementById('favs-list').classList.toggle('closed');
-            document.getElementById('favs-toggle').classList.toggle('closed');
+        function renderFavPage() {
+            const favs = getFavs();
+            const container = document.getElementById('fav-page-cards');
+            const empty = document.getElementById('fav-page-empty');
+            const sub = document.getElementById('fav-page-sub');
+            sub.textContent = favs.length + ' carte' + (favs.length > 1 ? 's' : '');
+            empty.classList.toggle('vis', favs.length === 0);
+            if (favs.length === 0) { container.innerHTML = ''; return; }
+
+            const cardMap = {};
+            SERVICES.forEach(svc => svc.cards.forEach(c => { cardMap[c.id] = { card: c, svc }; }));
+
+            const byService = {};
+            favs.forEach(id => {
+                const entry = cardMap[id];
+                if (!entry) return;
+                const sid = entry.svc.id;
+                if (!byService[sid]) byService[sid] = { svc: entry.svc, cards: [] };
+                byService[sid].cards.push(entry.card);
+            });
+
+            const uname = (localStorage.getItem('ostack_username') || '').trim();
+            // Filtre actif (pour ne pas afficher les mauvais types dans fav-page)
+            const activeFb = document.querySelector('.fb[data-f].on');
+            const activeF  = activeFb ? activeFb.dataset.f : 'all';
+
+            let html = '';
+            Object.values(byService).forEach(({ svc, cards }) => {
+                // Ne garder que les cartes du bon type si filtre actif
+                const filtered = activeF === 'all' ? cards : cards.filter(c => c.type === activeF);
+                if (filtered.length === 0) return; // section entièrement filtrée → on l'ignore
+                html += `<div style="margin-bottom:28px">
+                    <div style="font-size:13px;font-weight:900;color:${svc.color};margin-bottom:10px;display:flex;align-items:center;gap:7px">
+                        <span>${svc.icon}</span><span>${svc.name}</span>
+                    </div>`;
+                filtered.forEach(card => {
+                    let cardHtml = renderCard(card);
+                    if (uname) cardHtml = cardHtml.replaceAll('USERNAME', uname);
+                    html += cardHtml;
+                });
+                html += '</div>';
+            });
+            const hasContent = html.length > 0;
+            container.innerHTML = html;
+            empty.classList.toggle('vis', !hasContent);
+            container.querySelectorAll('.card').forEach(c => c.classList.add('op'));
+            // Sync état ★
+            container.querySelectorAll('.fav-btn').forEach(btn => {
+                btn.classList.add('on');
+                btn.textContent = '★';
+                btn.title = 'Retirer des favoris';
+            });
+        }
+
+        // Listener unique sur le container fav-page — pas recréé à chaque renderFavPage
+        document.getElementById('fav-page-cards').addEventListener('click', e => {
+            const cpb = e.target.closest('.cpb');
+            if (cpb) { doCopy(cpb, cpb.closest('.cmdb').querySelector('.cmdt').textContent.trim()); return; }
+            const fcpb = e.target.closest('.file-cpb');
+            if (fcpb) { doCopy(fcpb, fcpb.closest('.file-body').querySelector('code').textContent.trim()); return; }
+            const hdr = e.target.closest('.ch');
+            if (hdr && !e.target.closest('.fav-btn')) { hdr.closest('.card').classList.toggle('op'); return; }
+            const fb = e.target.closest('.fav-btn');
+            if (fb) { e.stopPropagation(); toggleFav(fb.dataset.fid); }
+        });
+
+        // FAV-CLEAR — confirmation inline, sans confirm() bloqué sur file://
+        const favClearBtn = document.getElementById('FAV-CLEAR');
+        let _savedFilter = 'all'; // filtre capturé au moment du premier clic
+
+        favClearBtn.addEventListener('click', () => {
+            if (favClearBtn.dataset.confirm === '1') {
+                // Confirmer : effacer
+                saveFavs([]);
+                renderFavs();
+                renderFavPage();
+                renderFavSidebar();
+                // Restaurer le filtre qui était actif AVANT le premier clic
+                applyFilter(_savedFilter);
+                favClearBtn.textContent = 'Tout effacer';
+                favClearBtn.dataset.confirm = '0';
+                favClearBtn.style.background = '';
+            } else {
+                // Premier clic : capturer le filtre actif maintenant
+                const activeFb = document.querySelector('.fb[data-f].on');
+                _savedFilter = activeFb ? activeFb.dataset.f : 'all';
+                favClearBtn.textContent = '⚠️ Confirmer ?';
+                favClearBtn.dataset.confirm = '1';
+                favClearBtn.style.background = 'rgba(248,113,113,.15)';
+                setTimeout(() => {
+                    if (favClearBtn.dataset.confirm === '1') {
+                        favClearBtn.textContent = 'Tout effacer';
+                        favClearBtn.dataset.confirm = '0';
+                        favClearBtn.style.background = '';
+                    }
+                }, 3000);
+            }
         });
 
         // Fav button clicks — use capture phase so it fires before card toggle
@@ -1465,20 +1919,23 @@ services:
         }, true);
 
         renderFavs();
+        restoreOpenCards();
 
-        // Scroll spy
+        // Scroll spy — observe par rapport à #content (le vrai conteneur scrollable)
+        // navLocked est au niveau global pour être accessible depuis goToCard
+        const contentEl = document.getElementById('content');
         const obs = new IntersectionObserver(entries => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    const id = entry.target.id;
-                    document.querySelectorAll('.ni').forEach(n => {
-                        const active = n.dataset.cid === id;
-                        n.classList.toggle('active', active);
-                        n.style.borderLeftColor = active ? (n.dataset.color||'transparent') : 'transparent';
-                    });
-                }
-            });
-        }, {threshold:0.3});
+            if (navLocked) return;
+            // Parmi les éléments qui entrent dans la zone, prendre le plus proche du haut
+            const visible = entries
+                .filter(e => e.isIntersecting)
+                .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+            if (visible.length > 0) setActiveNav(visible[0].target.id);
+        }, {
+            root: contentEl,
+            rootMargin: '0px 0px -70% 0px',
+            threshold: 0
+        });
         document.querySelectorAll('.card[id]').forEach(c => obs.observe(c));
     });
 </script>
