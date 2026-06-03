@@ -1427,7 +1427,8 @@ CMD ["apache2-foreground"]`}
                     { name: 'text',   weight: 1 },
                     { name: 'sn',     weight: 1 }
                 ],
-                threshold:        0.6,    // 0=exact, 1=tout — 0.6 tolère fautes + espaces parasites (ex: "archi tecure")
+                threshold:        0.7,    // 0=exact, 1=tout — 0.7 nécessaire : fieldNorm pénalise les titres multi-mots
+                ignoreFieldNorm:  true,   // sans ça "Architecture OpenStack…" (4 mots) réduit le score de moitié → faux négatifs
                 distance:         300,    // cherche sur toute la longueur du champ (commandes longues)
                 minMatchCharLength: 2,
                 ignoreLocation:   true,   // ne pénalise pas les termes en fin de string
@@ -1517,7 +1518,7 @@ CMD ["apache2-foreground"]`}
     }
 
     // ═══════════════════════════════════════════════════
-    // SEARCH — FAVORIS (Fuse dédié, threshold 0.6)
+    // SEARCH — FAVORIS (Fuse dédié, threshold 0.7)
     // ═══════════════════════════════════════════════════
     /**
      * Filtre une liste d'IDs de favoris avec Fuse.
@@ -1538,7 +1539,8 @@ CMD ["apache2-foreground"]`}
                     { name: 'cs',     weight: 2 },
                     { name: 'text',   weight: 1 }
                 ],
-                threshold:          0.6,
+                threshold:          0.7,
+                ignoreFieldNorm:    true,
                 distance:           300,
                 minMatchCharLength: 2,
                 ignoreLocation:     true,
@@ -1836,7 +1838,7 @@ CMD ["apache2-foreground"]`}
                 ? favs
                 : favs.filter(id => cardMap[id] && cardMap[id].type === activeF);
 
-            // Filtre par recherche texte — via Fuse (threshold 0.6)
+            // Filtre par recherche texte — via Fuse (threshold 0.7)
             const searchQ = (document.getElementById('FAV-SI')?.value || '').trim();
             if (searchQ) {
                 const matched = doFavSearch(searchQ, visibleFavs);
